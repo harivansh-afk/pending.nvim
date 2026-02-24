@@ -1,6 +1,6 @@
-local config = require('todo.config')
+local config = require('pending.config')
 
----@class todo.parse
+---@class pending.parse
 local M = {}
 
 ---@param s string

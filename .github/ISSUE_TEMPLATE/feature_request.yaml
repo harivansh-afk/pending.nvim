@@ -9,7 +9,7 @@ body:
       options:
         - label:
             I have searched [existing
-            issues](https://github.com/barrettruth/todo.nvim/issues)
+            issues](https://github.com/barrettruth/pending.nvim/issues)
           required: true
 
   - type: textarea

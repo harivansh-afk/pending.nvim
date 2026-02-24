@@ -4,8 +4,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        Use this space for questions, ideas, and general discussion about todo.nvim.
-        For bug reports, please [open an issue](https://github.com/barrettruth/todo.nvim/issues/new/choose) instead.
+        Use this space for questions, ideas, and general discussion about pending.nvim.
+        For bug reports, please [open an issue](https://github.com/barrettruth/pending.nvim/issues/new/choose) instead.
   - type: textarea
     attributes:
       label: Question or topic

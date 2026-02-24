@@ -1,5 +1,5 @@
-local config = require('todo.config')
-local store = require('todo.store')
+local config = require('pending.config')
+local store = require('pending.store')
 
 local M = {}
 
@@ -14,12 +14,12 @@ local function gcal_config()
 end
 
 local function token_path()
-  return vim.fn.stdpath('data') .. '/todo/gcal_tokens.json'
+  return vim.fn.stdpath('data') .. '/pending/gcal_tokens.json'
 end
 
 local function credentials_path()
   local gc = gcal_config()
-  return gc.credentials_path or (vim.fn.stdpath('data') .. '/todo/gcal_credentials.json')
+  return gc.credentials_path or (vim.fn.stdpath('data') .. '/pending/gcal_credentials.json')
 end
 
 local function load_json_file(path)
@@ -153,7 +153,7 @@ local function get_access_token()
   local creds = load_credentials()
   if not creds then
     vim.notify(
-      'todo.nvim: No Google Calendar credentials found at ' .. credentials_path(),
+      'pending.nvim: No Google Calendar credentials found at ' .. credentials_path(),
       vim.log.levels.ERROR
     )
     return nil
@@ -172,7 +172,7 @@ local function get_access_token()
   if now - obtained > expires - 60 then
     tokens = refresh_access_token(creds, tokens)
     if not tokens then
-      vim.notify('todo.nvim: Failed to refresh access token.', vim.log.levels.ERROR)
+      vim.notify('pending.nvim: Failed to refresh access token.', vim.log.levels.ERROR)
       return nil
     end
   end
@@ -183,7 +183,7 @@ function M.authorize()
   local creds = load_credentials()
   if not creds then
     vim.notify(
-      'todo.nvim: No Google Calendar credentials found at ' .. credentials_path(),
+      'pending.nvim: No Google Calendar credentials found at ' .. credentials_path(),
       vim.log.levels.ERROR
     )
     return
@@ -225,7 +225,7 @@ function M.authorize()
     .. '&code_challenge_method=S256'
 
   vim.ui.open(auth_url)
-  vim.notify('todo.nvim: Opening browser for Google authorization...')
+  vim.notify('pending.nvim: Opening browser for Google authorization...')
 
   local server = vim.uv.new_tcp()
   server:bind('127.0.0.1', port)
@@ -288,24 +288,24 @@ function M._exchange_code(creds, code, code_verifier, port)
     :wait()
 
   if result.code ~= 0 then
-    vim.notify('todo.nvim: Token exchange failed.', vim.log.levels.ERROR)
+    vim.notify('pending.nvim: Token exchange failed.', vim.log.levels.ERROR)
     return
   end
 
   local ok, decoded = pcall(vim.json.decode, result.stdout or '')
   if not ok or not decoded.access_token then
-    vim.notify('todo.nvim: Invalid token response.', vim.log.levels.ERROR)
+    vim.notify('pending.nvim: Invalid token response.', vim.log.levels.ERROR)
     return
   end
 
   decoded.obtained_at = os.time()
   save_tokens(decoded)
-  vim.notify('todo.nvim: Google Calendar authorized successfully.')
+  vim.notify('pending.nvim: Google Calendar authorized successfully.')
 end
 
 local function find_or_create_calendar(access_token)
   local gc = gcal_config()
-  local cal_name = gc.calendar or 'Todos'
+  local cal_name = gc.calendar or 'Pendings'
 
   local data, err =
     curl_request('GET', BASE_URL .. '/users/me/calendarList', auth_headers(access_token))
@@ -389,7 +389,7 @@ function M.sync()
 
   local calendar_id, err = find_or_create_calendar(access_token)
   if err then
-    vim.notify('todo.nvim: ' .. err, vim.log.levels.ERROR)
+    vim.notify('pending.nvim: ' .. err, vim.log.levels.ERROR)
     return
   end
 
@@ -442,7 +442,7 @@ function M.sync()
   store.save()
   vim.notify(
     string.format(
-      'todo.nvim: Synced to Google Calendar (created: %d, updated: %d, deleted: %d)',
+      'pending.nvim: Synced to Google Calendar (created: %d, updated: %d, deleted: %d)',
       created,
       updated,
       deleted
