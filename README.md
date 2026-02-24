@@ -126,13 +126,13 @@ vim.keymap.set('n', '<leader>t', '<Plug>(pending-open)')
 vim.keymap.set('n', '<leader>T', '<Plug>(pending-toggle)')
 ```
 
-| Plug mapping           | Action                |
-| ---------------------- | --------------------- |
-| `<Plug>(pending-open)`    | Open task buffer      |
-| `<Plug>(pending-toggle)`  | Toggle complete       |
-| `<Plug>(pending-view)`    | Switch view           |
-| `<Plug>(pending-priority)`| Toggle priority flag  |
-| `<Plug>(pending-date)`    | Prompt for due date   |
+| Plug mapping               | Action               |
+| -------------------------- | -------------------- |
+| `<Plug>(pending-open)`     | Open task buffer     |
+| `<Plug>(pending-toggle)`   | Toggle complete      |
+| `<Plug>(pending-view)`     | Switch view          |
+| `<Plug>(pending-priority)` | Toggle priority flag |
+| `<Plug>(pending-date)`     | Prompt for due date  |
 
 ## Data format
 
