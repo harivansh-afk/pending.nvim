@@ -99,9 +99,11 @@ end
 ---@param str string
 ---@return string
 local function url_encode(str)
-  return str:gsub('([^%w%-%.%_%~])', function(c)
-    return string.format('%%%02X', string.byte(c))
-  end)
+  return (
+    str:gsub('([^%w%-%.%_%~])', function(c)
+      return string.format('%%%02X', string.byte(c))
+    end)
+  )
 end
 
 ---@param method string
@@ -449,8 +451,8 @@ function M.sync()
   end
 
   local calendar_id, err = find_or_create_calendar(access_token)
-  if err then
-    vim.notify('pending.nvim: ' .. err, vim.log.levels.ERROR)
+  if err or not calendar_id then
+    vim.notify('pending.nvim: ' .. (err or 'calendar not found'), vim.log.levels.ERROR)
     return
   end
 

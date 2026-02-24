@@ -10,19 +10,18 @@ local function is_valid_date(s)
   if not y then
     return false
   end
-  y, m, d =
-    tonumber(y), --[[@as integer]]
-    tonumber(m), --[[@as integer]]
-    tonumber(d) --[[@as integer]]
-  if m < 1 or m > 12 then
+  local yn = tonumber(y) --[[@as integer]]
+  local mn = tonumber(m) --[[@as integer]]
+  local dn = tonumber(d) --[[@as integer]]
+  if mn < 1 or mn > 12 then
     return false
   end
-  if d < 1 or d > 31 then
+  if dn < 1 or dn > 31 then
     return false
   end
-  local t = os.time({ year = y, month = m, day = d })
+  local t = os.time({ year = yn, month = mn, day = dn })
   local check = os.date('*t', t) --[[@as osdate]]
-  return check.year == y and check.month == m and check.day == d
+  return check.year == yn and check.month == mn and check.day == dn
 end
 
 ---@return string
