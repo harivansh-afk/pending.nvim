@@ -1,19 +1,19 @@
-local config = require('todo.config')
-local store = require('todo.store')
-local views = require('todo.views')
+local config = require('pending.config')
+local store = require('pending.store')
+local views = require('pending.views')
 
----@class todo.buffer
+---@class pending.buffer
 local M = {}
 
 ---@type integer?
 local task_bufnr = nil
-local task_ns = vim.api.nvim_create_namespace('todo')
+local task_ns = vim.api.nvim_create_namespace('pending')
 ---@type 'category'|'priority'|nil
 local current_view = nil
----@type todo.LineMeta[]
+---@type pending.LineMeta[]
 local _meta = {}
 
----@return todo.LineMeta[]
+---@return pending.LineMeta[]
 function M.meta()
   return _meta
 end
@@ -33,7 +33,7 @@ local function set_buf_options(bufnr)
   vim.bo[bufnr].buftype = 'acwrite'
   vim.bo[bufnr].bufhidden = 'hide'
   vim.bo[bufnr].swapfile = false
-  vim.bo[bufnr].filetype = 'todo'
+  vim.bo[bufnr].filetype = 'pending'
   vim.bo[bufnr].modifiable = true
 end
 
@@ -65,7 +65,7 @@ end
 
 ---@param bufnr integer
 local function setup_indentexpr(bufnr)
-  vim.bo[bufnr].indentexpr = 'v:lua.require("todo.buffer").get_indent()'
+  vim.bo[bufnr].indentexpr = 'v:lua.require("pending.buffer").get_indent()'
 end
 
 ---@return integer
@@ -82,7 +82,7 @@ function M.get_indent()
 end
 
 ---@param bufnr integer
----@param line_meta todo.LineMeta[]
+---@param line_meta pending.LineMeta[]
 local function apply_extmarks(bufnr, line_meta)
   vim.api.nvim_buf_clear_namespace(bufnr, task_ns, 0, -1)
   for i, m in ipairs(line_meta) do
@@ -90,7 +90,7 @@ local function apply_extmarks(bufnr, line_meta)
     if m.type == 'task' then
       if m.due then
         vim.api.nvim_buf_set_extmark(bufnr, task_ns, row, 0, {
-          virt_text = { { m.due, 'TodoDue' } },
+          virt_text = { { m.due, 'PendingDue' } },
           virt_text_pos = 'right_align',
         })
       end
@@ -99,14 +99,14 @@ local function apply_extmarks(bufnr, line_meta)
         local col_start = line:find('/%d+/') and select(2, line:find('/%d+/')) + 2 or 0
         vim.api.nvim_buf_set_extmark(bufnr, task_ns, row, col_start, {
           end_col = #line,
-          hl_group = 'TodoDone',
+          hl_group = 'PendingDone',
         })
       end
     elseif m.type == 'header' then
       local line = vim.api.nvim_buf_get_lines(bufnr, row, row + 1, false)[1] or ''
       vim.api.nvim_buf_set_extmark(bufnr, task_ns, row, 0, {
         end_col = #line,
-        hl_group = 'TodoHeader',
+        hl_group = 'PendingHeader',
       })
     end
   end
@@ -118,10 +118,10 @@ local function setup_highlights()
       vim.api.nvim_set_hl(0, name, opts)
     end
   end
-  hl('TodoHeader', { bold = true })
-  hl('TodoDue', { fg = '#888888', italic = true })
-  hl('TodoDone', { strikethrough = true, fg = '#666666' })
-  hl('TodoPriority', { fg = '#e06c75', bold = true })
+  hl('PendingHeader', { bold = true })
+  hl('PendingDue', { fg = '#888888', italic = true })
+  hl('PendingDone', { strikethrough = true, fg = '#666666' })
+  hl('PendingPriority', { fg = '#e06c75', bold = true })
 end
 
 ---@param bufnr? integer
@@ -179,7 +179,7 @@ function M.open()
   end
 
   task_bufnr = vim.api.nvim_create_buf(true, false)
-  vim.api.nvim_buf_set_name(task_bufnr, 'todo://')
+  vim.api.nvim_buf_set_name(task_bufnr, 'pending://')
 
   set_buf_options(task_bufnr)
   setup_indentexpr(task_bufnr)

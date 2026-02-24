@@ -1,6 +1,6 @@
-local config = require('todo.config')
+local config = require('pending.config')
 
----@class todo.Task
+---@class pending.Task
 ---@field id integer
 ---@field description string
 ---@field status 'pending'|'done'|'deleted'
@@ -13,20 +13,20 @@ local config = require('todo.config')
 ---@field order integer
 ---@field _extra? table<string, any>
 
----@class todo.Data
+---@class pending.Data
 ---@field version integer
 ---@field next_id integer
 ---@field tasks task.Task[]
 
----@class todo.store
+---@class pending.store
 local M = {}
 
 local SUPPORTED_VERSION = 1
 
----@type todo.Data?
+---@type pending.Data?
 local _data = nil
 
----@return todo.Data
+---@return pending.Data
 local function empty_data()
   return {
     version = SUPPORTED_VERSION,
@@ -62,7 +62,7 @@ local known_fields = {
   order = true,
 }
 
----@param task todo.Task
+---@param task pending.Task
 ---@return table
 local function task_to_table(task)
   local t = {
@@ -96,7 +96,7 @@ local function task_to_table(task)
 end
 
 ---@param t table
----@return todo.Task
+---@return pending.Task
 local function table_to_task(t)
   local task = {
     id = t.id,
@@ -122,7 +122,7 @@ local function table_to_task(t)
   return task
 end
 
----@return todo.Data
+---@return pending.Data
 function M.load()
   local path = config.get().data_path
   local f = io.open(path, 'r')
@@ -138,11 +138,11 @@ function M.load()
   end
   local ok, decoded = pcall(vim.json.decode, content)
   if not ok then
-    error('todo.nvim: failed to parse ' .. path .. ': ' .. tostring(decoded))
+    error('pending.nvim: failed to parse ' .. path .. ': ' .. tostring(decoded))
   end
   if decoded.version and decoded.version > SUPPORTED_VERSION then
     error(
-      'todo.nvim: data file version '
+      'pending.nvim: data file version '
         .. decoded.version
         .. ' is newer than supported version '
         .. SUPPORTED_VERSION
@@ -177,13 +177,13 @@ function M.save()
   local encoded = vim.json.encode(out)
   local f = io.open(path, 'w')
   if not f then
-    error('todo.nvim: cannot write to ' .. path)
+    error('pending.nvim: cannot write to ' .. path)
   end
   f:write(encoded)
   f:close()
 end
 
----@return todo.Data
+---@return pending.Data
 function M.data()
   if not _data then
     M.load()
@@ -191,12 +191,12 @@ function M.data()
   return _data
 end
 
----@return todo.Task[]
+---@return pending.Task[]
 function M.tasks()
   return M.data().tasks
 end
 
----@return todo.Task[]
+---@return pending.Task[]
 function M.active_tasks()
   local result = {}
   for _, task in ipairs(M.tasks()) do
@@ -208,7 +208,7 @@ function M.active_tasks()
 end
 
 ---@param id integer
----@return todo.Task?
+---@return pending.Task?
 function M.get(id)
   for _, task in ipairs(M.tasks()) do
     if task.id == id then
@@ -219,7 +219,7 @@ function M.get(id)
 end
 
 ---@param fields { description: string, status?: string, category?: string, priority?: integer, due?: string, order?: integer, _extra?: table }
----@return todo.Task
+---@return pending.Task
 function M.add(fields)
   local data = M.data()
   local now = timestamp()
@@ -243,7 +243,7 @@ end
 
 ---@param id integer
 ---@param fields table<string, any>
----@return todo.Task?
+---@return pending.Task?
 function M.update(id, fields)
   local task = M.get(id)
   if not task then
@@ -263,7 +263,7 @@ function M.update(id, fields)
 end
 
 ---@param id integer
----@return todo.Task?
+---@return pending.Task?
 function M.delete(id)
   return M.update(id, { status = 'deleted', ['end'] = timestamp() })
 end
@@ -279,7 +279,7 @@ function M.find_index(id)
   return nil
 end
 
----@param tasks todo.Task[]
+---@param tasks pending.Task[]
 function M.replace_tasks(tasks)
   M.data().tasks = tasks
 end

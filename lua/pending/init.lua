@@ -1,12 +1,12 @@
-local buffer = require('todo.buffer')
-local diff = require('todo.diff')
-local parse = require('todo.parse')
-local store = require('todo.store')
+local buffer = require('pending.buffer')
+local diff = require('pending.diff')
+local parse = require('pending.parse')
+local store = require('pending.store')
 
 ---@class task
 local M = {}
 
----@type todo.Task[]?
+---@type pending.Task[]?
 local _undo_state = nil
 
 ---@return integer bufnr
@@ -19,7 +19,7 @@ end
 
 ---@param bufnr integer
 function M._setup_autocmds(bufnr)
-  local group = vim.api.nvim_create_augroup('TodoBuffer', { clear = true })
+  local group = vim.api.nvim_create_augroup('PendingBuffer', { clear = true })
   vim.api.nvim_create_autocmd('BufWriteCmd', {
     group = group,
     buffer = bufnr,
@@ -127,13 +127,13 @@ end
 ---@param text string
 function M.add(text)
   if not text or text == '' then
-    vim.notify('Usage: :Todo add <description>', vim.log.levels.ERROR)
+    vim.notify('Usage: :Pending add <description>', vim.log.levels.ERROR)
     return
   end
   store.load()
   local description, metadata = parse.command_add(text)
   if not description or description == '' then
-    vim.notify('Todo must have a description.', vim.log.levels.ERROR)
+    vim.notify('Pending must have a description.', vim.log.levels.ERROR)
     return
   end
   store.add({
@@ -146,11 +146,11 @@ function M.add(text)
   if bufnr and vim.api.nvim_buf_is_valid(bufnr) then
     buffer.render(bufnr)
   end
-  vim.notify('Todo added: ' .. description)
+  vim.notify('Pending added: ' .. description)
 end
 
 function M.sync()
-  local ok, gcal = pcall(require, 'todo.sync.gcal')
+  local ok, gcal = pcall(require, 'pending.sync.gcal')
   if not ok then
     vim.notify('Google Calendar sync module not available.', vim.log.levels.ERROR)
     return
@@ -196,10 +196,10 @@ function M.archive(days)
 end
 
 function M.show_help()
-  local cfg = require('todo.config').get()
+  local cfg = require('pending.config').get()
   local dk = cfg.date_syntax or 'due'
   local lines = {
-    'todo.nvim keybindings',
+    'pending.nvim keybindings',
     '',
     '<CR>     Toggle complete/uncomplete',
     '<Tab>    Switch category/priority view',
@@ -208,10 +208,10 @@ function M.show_help()
     'p / P    Paste (duplicates get new IDs)',
     ':w       Save all changes',
     '',
-    ':Todo add <text>          Quick-add task',
-    ':Todo add Cat: <text>     Quick-add with category',
-    ':Todo sync                Push to Google Calendar',
-    ':Todo archive [days]      Purge old done tasks',
+    ':Pending add <text>          Quick-add task',
+    ':Pending add Cat: <text>     Quick-add with category',
+    ':Pending sync                Push to Google Calendar',
+    ':Pending archive [days]      Purge old done tasks',
     '',
     'Inline metadata (on new lines before :w):',
     '  ' .. dk .. ':YYYY-MM-DD    Set due date',
@@ -257,7 +257,7 @@ function M.command(args)
     local d = rest ~= '' and tonumber(rest) or nil
     M.archive(d)
   else
-    vim.notify('Unknown Todo subcommand: ' .. cmd, vim.log.levels.ERROR)
+    vim.notify('Unknown Pending subcommand: ' .. cmd, vim.log.levels.ERROR)
   end
 end
 

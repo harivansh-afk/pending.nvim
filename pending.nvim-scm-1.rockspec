@@ -1,14 +1,14 @@
 rockspec_format = '3.0'
-package = 'todo.nvim'
+package = 'pending.nvim'
 version = 'scm-1'
 
 source = {
-  url = 'git+https://github.com/barrettruth/todo.nvim.git',
+  url = 'git+https://github.com/barrettruth/pending.nvim.git',
 }
 
 description = {
   summary = 'Oil-like task management for Neovim',
-  homepage = 'https://github.com/barrettruth/todo.nvim',
+  homepage = 'https://github.com/barrettruth/pending.nvim',
   license = 'MIT',
 }
 

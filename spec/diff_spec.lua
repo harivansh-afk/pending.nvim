@@ -1,16 +1,16 @@
 require('spec.helpers')
 
-local config = require('todo.config')
-local store = require('todo.store')
+local config = require('pending.config')
+local store = require('pending.store')
 
 describe('diff', function()
   local tmpdir
-  local diff = require('todo.diff')
+  local diff = require('pending.diff')
 
   before_each(function()
     tmpdir = vim.fn.tempname()
     vim.fn.mkdir(tmpdir, 'p')
-    vim.g.todo = { data_path = tmpdir .. '/tasks.json' }
+    vim.g.pending = { data_path = tmpdir .. '/tasks.json' }
     config.reset()
     store.unload()
     store.load()
@@ -18,7 +18,7 @@ describe('diff', function()
 
   after_each(function()
     vim.fn.delete(tmpdir, 'rf')
-    vim.g.todo = nil
+    vim.g.pending = nil
     config.reset()
   end)
 

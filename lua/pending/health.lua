@@ -1,11 +1,11 @@
 local M = {}
 
 function M.check()
-  vim.health.start('todo.nvim')
+  vim.health.start('pending.nvim')
 
-  local ok, config = pcall(require, 'todo.config')
+  local ok, config = pcall(require, 'pending.config')
   if not ok then
-    vim.health.error('Failed to load todo.config')
+    vim.health.error('Failed to load pending.config')
     return
   end
 
@@ -25,7 +25,7 @@ function M.check()
   end
 
   if vim.fn.filereadable(cfg.data_path) == 1 then
-    local store_ok, store = pcall(require, 'todo.store')
+    local store_ok, store = pcall(require, 'pending.store')
     if store_ok then
       local load_ok, err = pcall(store.load)
       if load_ok then

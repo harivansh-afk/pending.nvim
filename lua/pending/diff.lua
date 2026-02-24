@@ -1,8 +1,8 @@
-local config = require('todo.config')
-local parse = require('todo.parse')
-local store = require('todo.store')
+local config = require('pending.config')
+local parse = require('pending.parse')
+local store = require('pending.store')
 
----@class todo.ParsedEntry
+---@class pending.ParsedEntry
 ---@field type 'task'|'header'|'blank'
 ---@field id? integer
 ---@field description? string
@@ -11,7 +11,7 @@ local store = require('todo.store')
 ---@field due? string
 ---@field lnum integer
 
----@class todo.diff
+---@class pending.diff
 local M = {}
 
 ---@return string
@@ -20,7 +20,7 @@ local function timestamp()
 end
 
 ---@param lines string[]
----@return todo.ParsedEntry[]
+---@return pending.ParsedEntry[]
 function M.parse_buffer(lines)
   local result = {}
   local current_category = nil

@@ -1,6 +1,6 @@
-local config = require('todo.config')
+local config = require('pending.config')
 
----@class todo.LineMeta
+---@class pending.LineMeta
 ---@field type 'task'|'header'|'blank'
 ---@field id? integer
 ---@field due? string
@@ -8,7 +8,7 @@ local config = require('todo.config')
 ---@field status? string
 ---@field category? string
 
----@class todo.views
+---@class pending.views
 local M = {}
 
 ---@param due? string
@@ -25,7 +25,7 @@ local function format_due(due)
   return os.date(config.get().date_format, t)
 end
 
----@param tasks todo.Task[]
+---@param tasks pending.Task[]
 local function sort_tasks(tasks)
   table.sort(tasks, function(a, b)
     if a.priority ~= b.priority then
@@ -38,7 +38,7 @@ local function sort_tasks(tasks)
   end)
 end
 
----@param tasks todo.Task[]
+---@param tasks pending.Task[]
 local function sort_tasks_priority(tasks)
   table.sort(tasks, function(a, b)
     if a.priority ~= b.priority then
@@ -62,9 +62,9 @@ local function sort_tasks_priority(tasks)
   end)
 end
 
----@param tasks todo.Task[]
+---@param tasks pending.Task[]
 ---@return string[] lines
----@return todo.LineMeta[] meta
+---@return pending.LineMeta[] meta
 function M.category_view(tasks)
   local by_cat = {}
   local cat_order = {}
@@ -130,9 +130,9 @@ function M.category_view(tasks)
   return lines, meta
 end
 
----@param tasks todo.Task[]
+---@param tasks pending.Task[]
 ---@return string[] lines
----@return todo.LineMeta[] meta
+---@return pending.LineMeta[] meta
 function M.priority_view(tasks)
   local pending = {}
   local done = {}
