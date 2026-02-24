@@ -103,7 +103,7 @@ describe('parse', function()
     end)
 
     it('ignores lowercase prefix', function()
-      local desc, meta = parse.command_add('hello: world')
+      local desc, _ = parse.command_add('hello: world')
       assert.are.equal('hello: world', desc)
     end)
 
