@@ -55,7 +55,7 @@ function M._setup_buf_mappings(bufnr)
   vim.keymap.set('n', '!', function()
     M.toggle_priority()
   end, opts)
-  vim.keymap.set('n', 'd', function()
+  vim.keymap.set('n', 'D', function()
     M.prompt_date()
   end, opts)
   vim.keymap.set('n', 'U', function()
@@ -294,7 +294,7 @@ function M.show_help()
     '<CR>     Toggle complete/uncomplete',
     '<Tab>    Switch category/priority view',
     '!        Toggle priority',
-    'd        Set due date',
+    'D        Set due date',
     'U        Undo last write',
     'o / O    Add new task line',
     'dd       Delete task line (on :w)',
