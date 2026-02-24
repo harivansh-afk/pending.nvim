@@ -88,9 +88,25 @@ local function apply_extmarks(bufnr, line_meta)
   for i, m in ipairs(line_meta) do
     local row = i - 1
     if m.type == 'task' then
-      if m.due then
+      local due_hl = m.overdue and 'PendingOverdue' or 'PendingDue'
+      if m.show_category then
+        local virt_text
+        if m.category and m.due then
+          virt_text = { { m.category .. '  ', 'PendingHeader' }, { m.due, due_hl } }
+        elseif m.category then
+          virt_text = { { m.category, 'PendingHeader' } }
+        elseif m.due then
+          virt_text = { { m.due, due_hl } }
+        end
+        if virt_text then
+          vim.api.nvim_buf_set_extmark(bufnr, task_ns, row, 0, {
+            virt_text = virt_text,
+            virt_text_pos = 'right_align',
+          })
+        end
+      elseif m.due then
         vim.api.nvim_buf_set_extmark(bufnr, task_ns, row, 0, {
-          virt_text = { { m.due, 'PendingDue' } },
+          virt_text = { { m.due, due_hl } },
           virt_text_pos = 'right_align',
         })
       end
@@ -120,6 +136,7 @@ local function setup_highlights()
   end
   hl('PendingHeader', { bold = true })
   hl('PendingDue', { fg = '#888888', italic = true })
+  hl('PendingOverdue', { fg = '#e06c75', italic = true })
   hl('PendingDone', { strikethrough = true, fg = '#666666' })
   hl('PendingPriority', { fg = '#e06c75', bold = true })
 end

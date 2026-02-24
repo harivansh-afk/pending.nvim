@@ -313,7 +313,7 @@ local function find_or_create_calendar(access_token)
     return nil, err
   end
 
-  for _, item in ipairs(data.items or {}) do
+  for _, item in ipairs(data and data.items or {}) do
     if item.summary == cal_name then
       return item.id, nil
     end
@@ -326,12 +326,13 @@ local function find_or_create_calendar(access_token)
     return nil, create_err
   end
 
-  return created.id, nil
+  return created and created.id, nil
 end
 
 local function next_day(date_str)
   local y, m, d = date_str:match('^(%d%d%d%d)-(%d%d)-(%d%d)$')
-  local t = os.time({ year = tonumber(y), month = tonumber(m), day = tonumber(d) }) + 86400
+  local t = os.time({ year = tonumber(y) or 0, month = tonumber(m) or 0, day = tonumber(d) or 0 })
+    + 86400
   return os.date('%Y-%m-%d', t)
 end
 
@@ -354,7 +355,7 @@ local function create_event(access_token, calendar_id, task)
   if err then
     return nil, err
   end
-  return data.id, nil
+  return data and data.id, nil
 end
 
 local function update_event(access_token, calendar_id, event_id, task)
@@ -416,7 +417,7 @@ function M.sync()
         else
           task._extra = extra
         end
-        task.modified = os.date('!%Y-%m-%dT%H:%M:%SZ')
+        task.modified = tostring(os.date('!%Y-%m-%dT%H:%M:%SZ'))
         deleted = deleted + 1
       end
     elseif task.status == 'pending' and task.due then
@@ -432,7 +433,7 @@ function M.sync()
             task._extra = {}
           end
           task._extra._gcal_event_id = new_id
-          task.modified = os.date('!%Y-%m-%dT%H:%M:%SZ')
+          task.modified = tostring(os.date('!%Y-%m-%dT%H:%M:%SZ'))
           created = created + 1
         end
       end

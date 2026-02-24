@@ -41,6 +41,15 @@ function M._setup_buf_mappings(bufnr)
   vim.keymap.set('n', 'g?', function()
     M.show_help()
   end, opts)
+  vim.keymap.set('n', '!', function()
+    M.toggle_priority()
+  end, opts)
+  vim.keymap.set('n', 'd', function()
+    M.prompt_date()
+  end, opts)
+  vim.keymap.set('n', 'U', function()
+    M.undo_write()
+  end, opts)
 end
 
 ---@param bufnr integer
@@ -49,6 +58,17 @@ function M._on_write(bufnr)
   _undo_state = store.active_tasks()
   diff.apply(lines)
   buffer.render(bufnr)
+end
+
+function M.undo_write()
+  if not _undo_state then
+    vim.notify('Nothing to undo.', vim.log.levels.WARN)
+    return
+  end
+  store.replace_tasks(_undo_state)
+  store.save()
+  _undo_state = nil
+  buffer.render(buffer.bufnr())
 end
 
 function M.toggle_complete()
@@ -62,6 +82,9 @@ function M.toggle_complete()
     return
   end
   local id = meta[row].id
+  if not id then
+    return
+  end
   local task = store.get(id)
   if not task then
     return
@@ -86,6 +109,9 @@ function M.toggle_priority()
     return
   end
   local id = meta[row].id
+  if not id then
+    return
+  end
   local task = store.get(id)
   if not task then
     return
@@ -107,13 +133,19 @@ function M.prompt_date()
     return
   end
   local id = meta[row].id
+  if not id then
+    return
+  end
   vim.ui.input({ prompt = 'Due date (YYYY-MM-DD): ' }, function(input)
     if not input then
       return
     end
     local due = input ~= '' and input or nil
     if due then
-      if not due:match('^%d%d%d%d%-%d%d%-%d%d$') then
+      local resolved = parse.resolve_date(due)
+      if resolved then
+        due = resolved
+      elseif not due:match('^%d%d%d%d%-%d%d%-%d%d$') then
         vim.notify('Invalid date format. Use YYYY-MM-DD.', vim.log.levels.ERROR)
         return
       end
@@ -170,12 +202,12 @@ function M.archive(days)
       local y, mo, d, h, mi, s = task['end']:match('^(%d+)-(%d+)-(%d+)T(%d+):(%d+):(%d+)Z$')
       if y then
         local t = os.time({
-          year = tonumber(y),
-          month = tonumber(mo),
-          day = tonumber(d),
-          hour = tonumber(h),
-          min = tonumber(mi),
-          sec = tonumber(s),
+          year = tonumber(y) --[[@as integer]],
+          month = tonumber(mo) --[[@as integer]],
+          day = tonumber(d) --[[@as integer]],
+          hour = tonumber(h) --[[@as integer]],
+          min = tonumber(mi) --[[@as integer]],
+          sec = tonumber(s) --[[@as integer]],
         })
         if t < cutoff then
           archived = archived + 1
@@ -203,6 +235,9 @@ function M.show_help()
     '',
     '<CR>     Toggle complete/uncomplete',
     '<Tab>    Switch category/priority view',
+    '!        Toggle priority',
+    'd        Set due date',
+    'U        Undo last write',
     'o / O    Add new task line',
     'dd       Delete task (on :w)',
     'p / P    Paste (duplicates get new IDs)',
@@ -212,6 +247,7 @@ function M.show_help()
     ':Pending add Cat: <text>     Quick-add with category',
     ':Pending sync                Push to Google Calendar',
     ':Pending archive [days]      Purge old done tasks',
+    ':Pending undo               Undo last write',
     '',
     'Inline metadata (on new lines before :w):',
     '  ' .. dk .. ':YYYY-MM-DD    Set due date',
@@ -256,6 +292,8 @@ function M.command(args)
   elseif cmd == 'archive' then
     local d = rest ~= '' and tonumber(rest) or nil
     M.archive(d)
+  elseif cmd == 'undo' then
+    M.undo_write()
   else
     vim.notify('Unknown Pending subcommand: ' .. cmd, vim.log.levels.ERROR)
   end

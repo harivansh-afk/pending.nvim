@@ -16,7 +16,7 @@ local M = {}
 
 ---@return string
 local function timestamp()
-  return os.date('!%Y-%m-%dT%H:%M:%SZ')
+  return os.date('!%Y-%m-%dT%H:%M:%SZ') --[[@as string]]
 end
 
 ---@param lines string[]
