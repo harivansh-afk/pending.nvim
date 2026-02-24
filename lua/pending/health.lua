@@ -12,10 +12,6 @@ function M.check()
   local cfg = config.get()
   vim.health.ok('Config loaded')
   vim.health.info('Data path: ' .. cfg.data_path)
-  vim.health.info('Default view: ' .. cfg.default_view)
-  vim.health.info('Default category: ' .. cfg.default_category)
-  vim.health.info('Date format: ' .. cfg.date_format)
-  vim.health.info('Date syntax: ' .. cfg.date_syntax)
 
   local data_dir = vim.fn.fnamemodify(cfg.data_path, ':h')
   if vim.fn.isdirectory(data_dir) == 1 then
