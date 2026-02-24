@@ -201,16 +201,13 @@ function M.authorize()
 
   local sha_result = vim.system({ 'printf', '%s', code_verifier }, { text = true }):wait()
   local sha_pipe = vim
-    .system(
-      {
-        'sh',
-        '-c',
-        'printf "%s" "'
-          .. code_verifier
-          .. '" | openssl dgst -sha256 -binary | openssl base64 -A | tr "+/" "-_" | tr -d "="',
-      },
-      { text = true }
-    )
+    .system({
+      'sh',
+      '-c',
+      'printf "%s" "'
+        .. code_verifier
+        .. '" | openssl dgst -sha256 -binary | openssl base64 -A | tr "+/" "-_" | tr -d "="',
+    }, { text = true })
     :wait()
   local code_challenge = sha_pipe.stdout or ''
 
