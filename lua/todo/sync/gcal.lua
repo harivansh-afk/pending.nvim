@@ -199,7 +199,6 @@ function M.authorize()
   end
   local code_verifier = table.concat(verifier)
 
-  local sha_result = vim.system({ 'printf', '%s', code_verifier }, { text = true }):wait()
   local sha_pipe = vim
     .system({
       'sh',
@@ -401,7 +400,14 @@ function M.sync()
     local extra = task._extra or {}
     local event_id = extra._gcal_event_id
 
-    if (task.status == 'done' or task.status == 'deleted') and event_id then
+    local should_delete = event_id
+      and (
+        task.status == 'done'
+        or task.status == 'deleted'
+        or (task.status == 'pending' and not task.due)
+      )
+
+    if should_delete then
       local del_err = delete_event(access_token, calendar_id, event_id)
       if not del_err then
         extra._gcal_event_id = nil
@@ -429,18 +435,6 @@ function M.sync()
           task.modified = os.date('!%Y-%m-%dT%H:%M:%SZ')
           created = created + 1
         end
-      end
-    elseif task.status == 'pending' and not task.due and event_id then
-      local del_err = delete_event(access_token, calendar_id, event_id)
-      if not del_err then
-        extra._gcal_event_id = nil
-        if next(extra) == nil then
-          task._extra = nil
-        else
-          task._extra = extra
-        end
-        task.modified = os.date('!%Y-%m-%dT%H:%M:%SZ')
-        deleted = deleted + 1
       end
     end
   end
