@@ -3,11 +3,12 @@ local diff = require('pending.diff')
 local parse = require('pending.parse')
 local store = require('pending.store')
 
----@class task
+---@class pending.init
 local M = {}
 
----@type pending.Task[]?
-local _undo_state = nil
+---@type pending.Task[][]
+local _undo_states = {}
+local UNDO_MAX = 20
 
 ---@return integer bufnr
 function M.open()
@@ -25,6 +26,16 @@ function M._setup_autocmds(bufnr)
     buffer = bufnr,
     callback = function()
       M._on_write(bufnr)
+    end,
+  })
+  vim.api.nvim_create_autocmd('BufEnter', {
+    group = group,
+    buffer = bufnr,
+    callback = function()
+      if not vim.bo[bufnr].modified then
+        store.load()
+        buffer.render(bufnr)
+      end
     end,
   })
 end
@@ -55,19 +66,23 @@ end
 ---@param bufnr integer
 function M._on_write(bufnr)
   local lines = vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)
-  _undo_state = store.active_tasks()
+  local snapshot = store.snapshot()
+  table.insert(_undo_states, snapshot)
+  if #_undo_states > UNDO_MAX then
+    table.remove(_undo_states, 1)
+  end
   diff.apply(lines)
   buffer.render(bufnr)
 end
 
 function M.undo_write()
-  if not _undo_state then
+  if #_undo_states == 0 then
     vim.notify('Nothing to undo.', vim.log.levels.WARN)
     return
   end
-  store.replace_tasks(_undo_state)
+  local state = table.remove(_undo_states)
+  store.replace_tasks(state)
   store.save()
-  _undo_state = nil
   buffer.render(buffer.bufnr())
 end
 
@@ -227,6 +242,49 @@ function M.archive(days)
   end
 end
 
+function M.due()
+  local today = os.date('%Y-%m-%d') --[[@as string]]
+  local bufnr = buffer.bufnr()
+  local is_valid = bufnr ~= nil and vim.api.nvim_buf_is_valid(bufnr)
+  local meta = is_valid and buffer.meta() or nil
+  local qf_items = {}
+
+  if meta and bufnr then
+    for lnum, m in ipairs(meta) do
+      if m.type == 'task' and m.raw_due and m.status ~= 'done' and m.raw_due <= today then
+        local task = store.get(m.id or 0)
+        local label = m.raw_due < today and '[OVERDUE] ' or '[DUE] '
+        table.insert(qf_items, {
+          bufnr = bufnr,
+          lnum = lnum,
+          col = 1,
+          text = label .. (task and task.description or ''),
+        })
+      end
+    end
+  else
+    store.load()
+    for _, task in ipairs(store.active_tasks()) do
+      if task.status == 'pending' and task.due and task.due <= today then
+        local label = task.due < today and '[OVERDUE] ' or '[DUE] '
+        local text = label .. task.description
+        if task.category then
+          text = text .. ' [' .. task.category .. ']'
+        end
+        table.insert(qf_items, { text = text })
+      end
+    end
+  end
+
+  if #qf_items == 0 then
+    vim.notify('No due or overdue tasks.')
+    return
+  end
+
+  vim.fn.setqflist(qf_items, 'r')
+  vim.cmd('copen')
+end
+
 function M.show_help()
   local cfg = require('pending.config').get()
   local dk = cfg.date_syntax or 'due'
@@ -239,19 +297,28 @@ function M.show_help()
     'd        Set due date',
     'U        Undo last write',
     'o / O    Add new task line',
-    'dd       Delete task (on :w)',
+    'dd       Delete task line (on :w)',
     'p / P    Paste (duplicates get new IDs)',
+    'zc / zo  Fold/unfold category (category view)',
     ':w       Save all changes',
     '',
     ':Pending add <text>          Quick-add task',
     ':Pending add Cat: <text>     Quick-add with category',
+    ':Pending due                 Show overdue/due qflist',
     ':Pending sync                Push to Google Calendar',
     ':Pending archive [days]      Purge old done tasks',
-    ':Pending undo               Undo last write',
+    ':Pending undo                Undo last write',
     '',
     'Inline metadata (on new lines before :w):',
     '  ' .. dk .. ':YYYY-MM-DD    Set due date',
     '  cat:Name          Set category',
+    '',
+    'Due date input:',
+    '  today, tomorrow, +Nd, mon-sun',
+    '  Empty input clears due date',
+    '',
+    'Highlights:',
+    '  PendingOverdue  overdue tasks (red)',
     '',
     'Press q or <Esc> to close',
   }
@@ -259,7 +326,7 @@ function M.show_help()
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
   vim.bo[buf].modifiable = false
   vim.bo[buf].bufhidden = 'wipe'
-  local width = 50
+  local width = 54
   local height = #lines
   local win = vim.api.nvim_open_win(buf, true, {
     relative = 'editor',
@@ -292,6 +359,8 @@ function M.command(args)
   elseif cmd == 'archive' then
     local d = rest ~= '' and tonumber(rest) or nil
     M.archive(d)
+  elseif cmd == 'due' then
+    M.due()
   elseif cmd == 'undo' then
     M.undo_write()
   else
