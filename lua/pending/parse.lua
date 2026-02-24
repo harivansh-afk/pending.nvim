@@ -10,7 +10,10 @@ local function is_valid_date(s)
   if not y then
     return false
   end
-  y, m, d = tonumber(y), tonumber(m), tonumber(d)
+  y, m, d =
+    tonumber(y), --[[@as integer]]
+    tonumber(m), --[[@as integer]]
+    tonumber(d) --[[@as integer]]
   if m < 1 or m > 12 then
     return false
   end
@@ -27,6 +30,60 @@ local function date_key()
   return config.get().date_syntax or 'due'
 end
 
+local weekday_map = {
+  sun = 1,
+  mon = 2,
+  tue = 3,
+  wed = 4,
+  thu = 5,
+  fri = 6,
+  sat = 7,
+}
+
+---@param text string
+---@return string|nil
+function M.resolve_date(text)
+  local lower = text:lower()
+  local today = os.date('*t')
+
+  if lower == 'today' then
+    return os.date('%Y-%m-%d', os.time({ year = today.year, month = today.month, day = today.day })) --[[@as string]]
+  end
+
+  if lower == 'tomorrow' then
+    return os.date(
+      '%Y-%m-%d',
+      os.time({ year = today.year, month = today.month, day = today.day + 1 })
+    ) --[[@as string]]
+  end
+
+  local n = lower:match('^%+(%d+)d$')
+  if n then
+    return os.date(
+      '%Y-%m-%d',
+      os.time({
+        year = today.year,
+        month = today.month,
+        day = today.day + (
+            tonumber(n) --[[@as integer]]
+          ),
+      })
+    ) --[[@as string]]
+  end
+
+  local target_wday = weekday_map[lower]
+  if target_wday then
+    local current_wday = today.wday
+    local delta = (target_wday - current_wday) % 7
+    return os.date(
+      '%Y-%m-%d',
+      os.time({ year = today.year, month = today.month, day = today.day + delta })
+    ) --[[@as string]]
+  end
+
+  return nil
+end
+
 ---@param text string
 ---@return string description
 ---@return { due?: string, cat?: string } metadata
@@ -39,11 +96,12 @@ function M.body(text)
   local metadata = {}
   local i = #tokens
   local dk = date_key()
-  local date_pattern = '^' .. vim.pesc(dk) .. ':(%d%d%d%d%-%d%d%-%d%d)$'
+  local date_pattern_strict = '^' .. vim.pesc(dk) .. ':(%d%d%d%d%-%d%d%-%d%d)$'
+  local date_pattern_any = '^' .. vim.pesc(dk) .. ':(.+)$'
 
   while i >= 1 do
     local token = tokens[i]
-    local due_val = token:match(date_pattern)
+    local due_val = token:match(date_pattern_strict)
     if due_val then
       if metadata.due then
         break
@@ -54,15 +112,28 @@ function M.body(text)
       metadata.due = due_val
       i = i - 1
     else
-      local cat_val = token:match('^cat:(%S+)$')
-      if cat_val then
-        if metadata.cat then
+      local raw_val = token:match(date_pattern_any)
+      if raw_val then
+        if metadata.due then
           break
         end
-        metadata.cat = cat_val
+        local resolved = M.resolve_date(raw_val)
+        if not resolved then
+          break
+        end
+        metadata.due = resolved
         i = i - 1
       else
-        break
+        local cat_val = token:match('^cat:(%S+)$')
+        if cat_val then
+          if metadata.cat then
+            break
+          end
+          metadata.cat = cat_val
+          i = i - 1
+        else
+          break
+        end
       end
     end
   end

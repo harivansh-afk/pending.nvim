@@ -16,7 +16,7 @@ local config = require('pending.config')
 ---@class pending.Data
 ---@field version integer
 ---@field next_id integer
----@field tasks task.Task[]
+---@field tasks pending.Task[]
 
 ---@class pending.store
 local M = {}
@@ -45,7 +45,7 @@ end
 
 ---@return string
 local function timestamp()
-  return os.date('!%Y-%m-%dT%H:%M:%SZ')
+  return os.date('!%Y-%m-%dT%H:%M:%SZ') --[[@as string]]
 end
 
 ---@type table<string, true>
@@ -188,7 +188,7 @@ function M.data()
   if not _data then
     M.load()
   end
-  return _data
+  return _data --[[@as pending.Data]]
 end
 
 ---@return pending.Task[]

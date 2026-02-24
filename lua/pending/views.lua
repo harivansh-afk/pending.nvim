@@ -7,6 +7,8 @@ local config = require('pending.config')
 ---@field raw_due? string
 ---@field status? string
 ---@field category? string
+---@field overdue? boolean
+---@field show_category? boolean
 
 ---@class pending.views
 local M = {}
@@ -21,8 +23,12 @@ local function format_due(due)
   if not y then
     return due
   end
-  local t = os.time({ year = tonumber(y), month = tonumber(m), day = tonumber(d) })
-  return os.date(config.get().date_format, t)
+  local t = os.time({
+    year = tonumber(y) --[[@as integer]],
+    month = tonumber(m) --[[@as integer]],
+    day = tonumber(d) --[[@as integer]],
+  })
+  return os.date(config.get().date_format, t) --[[@as string]]
 end
 
 ---@param tasks pending.Task[]
@@ -66,6 +72,7 @@ end
 ---@return string[] lines
 ---@return pending.LineMeta[] meta
 function M.category_view(tasks)
+  local today = os.date('%Y-%m-%d') --[[@as string]]
   local by_cat = {}
   local cat_order = {}
   local cat_seen = {}
@@ -84,6 +91,24 @@ function M.category_view(tasks)
     else
       table.insert(by_cat[cat], task)
     end
+  end
+
+  local cfg_order = config.get().category_order
+  if cfg_order and #cfg_order > 0 then
+    local ordered = {}
+    local seen = {}
+    for _, name in ipairs(cfg_order) do
+      if cat_seen[name] then
+        table.insert(ordered, name)
+        seen[name] = true
+      end
+    end
+    for _, name in ipairs(cat_order) do
+      if not seen[name] then
+        table.insert(ordered, name)
+      end
+    end
+    cat_order = ordered
   end
 
   for _, cat in ipairs(cat_order) do
@@ -123,6 +148,7 @@ function M.category_view(tasks)
         raw_due = task.due,
         status = task.status,
         category = cat,
+        overdue = task.status == 'pending' and task.due ~= nil and task.due < today or nil,
       })
     end
   end
@@ -134,6 +160,7 @@ end
 ---@return string[] lines
 ---@return pending.LineMeta[] meta
 function M.priority_view(tasks)
+  local today = os.date('%Y-%m-%d') --[[@as string]]
   local pending = {}
   local done = {}
 
@@ -172,6 +199,8 @@ function M.priority_view(tasks)
       raw_due = task.due,
       status = task.status,
       category = task.category,
+      overdue = task.status == 'pending' and task.due ~= nil and task.due < today or nil,
+      show_category = true,
     })
   end
 

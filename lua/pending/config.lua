@@ -8,7 +8,8 @@
 ---@field default_category string
 ---@field date_format string
 ---@field date_syntax string
----@field gcal? task.GcalConfig
+---@field category_order? string[]
+---@field gcal? pending.GcalConfig
 
 ---@class pending.config
 local M = {}
@@ -20,6 +21,7 @@ local defaults = {
   default_category = 'Inbox',
   date_format = '%b %d',
   date_syntax = 'due',
+  category_order = {},
 }
 
 ---@type pending.Config?
