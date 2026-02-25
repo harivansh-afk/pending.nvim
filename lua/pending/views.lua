@@ -125,7 +125,7 @@ function M.category_view(tasks)
       table.insert(lines, '')
       table.insert(meta, { type = 'blank' })
     end
-    table.insert(lines, cat)
+    table.insert(lines, '## ' .. cat)
     table.insert(meta, { type = 'header', category = cat })
 
     local all = {}
@@ -138,9 +138,8 @@ function M.category_view(tasks)
 
     for _, task in ipairs(all) do
       local prefix = '/' .. task.id .. '/'
-      local indent = '  '
-      local prio = task.priority > 0 and ('[' .. task.priority .. '] ') or ''
-      local line = prefix .. indent .. prio .. task.description
+      local state = task.status == 'done' and 'x' or (task.priority > 0 and '!' or ' ')
+      local line = prefix .. '- [' .. state .. '] ' .. task.description
       table.insert(lines, line)
       table.insert(meta, {
         type = 'task',
@@ -189,9 +188,8 @@ function M.priority_view(tasks)
 
   for _, task in ipairs(all) do
     local prefix = '/' .. task.id .. '/'
-    local indent = '  '
-    local prio = task.priority == 1 and '! ' or ''
-    local line = prefix .. indent .. prio .. task.description
+    local state = task.status == 'done' and 'x' or (task.priority > 0 and '!' or ' ')
+    local line = prefix .. '- [' .. state .. '] ' .. task.description
     table.insert(lines, line)
     table.insert(meta, {
       type = 'task',

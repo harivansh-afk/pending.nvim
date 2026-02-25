@@ -58,9 +58,9 @@ local function setup_syntax(bufnr)
     vim.cmd([[
       syntax clear
       syntax match taskId /^\/\d\+\// conceal
-      syntax match taskHeader /^\S.*$/ contains=taskId
-      syntax match taskPriority /\[\d\+\] / contained containedin=taskLine
-      syntax match taskLine /^\/\d\+\/  .*$/ contains=taskId,taskPriority
+      syntax match taskHeader /^## .*$/ contains=taskId
+      syntax match taskCheckbox /\[!\]/ contained containedin=taskLine
+      syntax match taskLine /^\/\d\+\/- \[.\] .*$/ contains=taskId,taskCheckbox
     ]])
   end)
 end
@@ -74,8 +74,8 @@ function M.open_line(above)
   local row = vim.api.nvim_win_get_cursor(0)[1]
   local insert_row = above and (row - 1) or row
   vim.bo[bufnr].modifiable = true
-  vim.api.nvim_buf_set_lines(bufnr, insert_row, insert_row, false, { '  ' })
-  vim.api.nvim_win_set_cursor(0, { insert_row + 1, 2 })
+  vim.api.nvim_buf_set_lines(bufnr, insert_row, insert_row, false, { '- [ ] ' })
+  vim.api.nvim_win_set_cursor(0, { insert_row + 1, 6 })
   vim.cmd('startinsert!')
 end
 
@@ -115,18 +115,18 @@ local function apply_extmarks(bufnr, line_meta)
         if virt_text then
           vim.api.nvim_buf_set_extmark(bufnr, task_ns, row, 0, {
             virt_text = virt_text,
-            virt_text_pos = 'right_align',
+            virt_text_pos = 'eol',
           })
         end
       elseif m.due then
         vim.api.nvim_buf_set_extmark(bufnr, task_ns, row, 0, {
           virt_text = { { m.due, due_hl } },
-          virt_text_pos = 'right_align',
+          virt_text_pos = 'eol',
         })
       end
       if m.status == 'done' then
         local line = vim.api.nvim_buf_get_lines(bufnr, row, row + 1, false)[1] or ''
-        local col_start = line:find('/%d+/') and select(2, line:find('/%d+/')) + 2 or 0
+        local col_start = line:find('/%d+/') and select(2, line:find('/%d+/')) or 0
         vim.api.nvim_buf_set_extmark(bufnr, task_ns, row, col_start, {
           end_col = #line,
           hl_group = 'PendingDone',
@@ -200,6 +200,7 @@ function M.render(bufnr)
   end
 
   current_view = current_view or config.get().default_view
+  vim.api.nvim_buf_set_name(bufnr, 'pending://' .. current_view)
   local tasks = store.active_tasks()
 
   local lines, line_meta
@@ -213,8 +214,11 @@ function M.render(bufnr)
 
   snapshot_folds(bufnr)
   vim.bo[bufnr].modifiable = true
+  local saved = vim.bo[bufnr].undolevels
+  vim.bo[bufnr].undolevels = -1
   vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, lines)
   vim.bo[bufnr].modified = false
+  vim.bo[bufnr].undolevels = saved
 
   setup_syntax(bufnr)
   apply_extmarks(bufnr, line_meta)
@@ -261,7 +265,6 @@ function M.open()
   end
 
   task_bufnr = vim.api.nvim_create_buf(true, false)
-  vim.api.nvim_buf_set_name(task_bufnr, 'pending://')
 
   set_buf_options(task_bufnr)
   vim.api.nvim_set_current_buf(task_bufnr)
