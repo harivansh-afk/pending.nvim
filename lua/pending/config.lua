@@ -2,14 +2,27 @@
 ---@field calendar? string
 ---@field credentials_path? string
 
+---@class pending.Keymaps
+---@field close? string|false
+---@field toggle? string|false
+---@field view? string|false
+---@field priority? string|false
+---@field date? string|false
+---@field undo? string|false
+---@field open_line? string|false
+---@field open_line_above? string|false
+
 ---@class pending.Config
 ---@field data_path string
 ---@field default_view 'category'|'priority'
 ---@field default_category string
 ---@field date_format string
 ---@field date_syntax string
+---@field recur_syntax string
+---@field someday_date string
 ---@field category_order? string[]
 ---@field drawer_height? integer
+---@field keymaps pending.Keymaps
 ---@field gcal? pending.GcalConfig
 
 ---@class pending.config
@@ -22,7 +35,19 @@ local defaults = {
   default_category = 'Todo',
   date_format = '%b %d',
   date_syntax = 'due',
+  recur_syntax = 'rec',
+  someday_date = '9999-12-30',
   category_order = {},
+  keymaps = {
+    close = 'q',
+    toggle = '<CR>',
+    view = '<Tab>',
+    priority = '!',
+    date = 'D',
+    undo = 'U',
+    open_line = 'o',
+    open_line_above = 'O',
+  },
 }
 
 ---@type pending.Config?
