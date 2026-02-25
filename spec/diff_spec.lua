@@ -57,6 +57,28 @@ describe('diff', function()
       assert.is_nil(result[2].id)
       assert.are.equal('New task here', result[2].description)
     end)
+
+    it('inline cat: token overrides header category', function()
+      local lines = {
+        'Inbox',
+        '/1/  Buy milk cat:Work',
+      }
+      local result = diff.parse_buffer(lines)
+      assert.are.equal(2, #result)
+      assert.are.equal('task', result[2].type)
+      assert.are.equal('Work', result[2].category)
+    end)
+
+    it('inline due: token is parsed', function()
+      local lines = {
+        'Inbox',
+        '/1/  Buy milk due:2026-03-15',
+      }
+      local result = diff.parse_buffer(lines)
+      assert.are.equal(2, #result)
+      assert.are.equal('task', result[2].type)
+      assert.are.equal('2026-03-15', result[2].due)
+    end)
   end)
 
   describe('apply', function()
@@ -105,6 +127,22 @@ describe('diff', function()
       store.load()
       local task = store.get(1)
       assert.are.equal('Renamed', task.description)
+    end)
+
+    it('updates modified when description is renamed', function()
+      local t = store.add({ description = 'Original', category = 'Inbox' })
+      t.modified = '2020-01-01T00:00:00Z'
+      store.save()
+      local lines = {
+        'Inbox',
+        '/1/  Renamed',
+      }
+      diff.apply(lines)
+      store.unload()
+      store.load()
+      local task = store.get(1)
+      assert.are.equal('Renamed', task.description)
+      assert.is_not.equal('2020-01-01T00:00:00Z', task.modified)
     end)
 
     it('handles duplicate ids as copies', function()
