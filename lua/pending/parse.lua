@@ -29,6 +29,11 @@ local function date_key()
   return config.get().date_syntax or 'due'
 end
 
+---@return string
+local function recur_key()
+  return config.get().recur_syntax or 'rec'
+end
+
 local weekday_map = {
   sun = 1,
   mon = 2,
@@ -39,14 +44,42 @@ local weekday_map = {
   sat = 7,
 }
 
+local month_map = {
+  jan = 1,
+  feb = 2,
+  mar = 3,
+  apr = 4,
+  may = 5,
+  jun = 6,
+  jul = 7,
+  aug = 8,
+  sep = 9,
+  oct = 10,
+  nov = 11,
+  dec = 12,
+}
+
+---@param today osdate
+---@return string
+local function today_str(today)
+  return os.date('%Y-%m-%d', os.time({ year = today.year, month = today.month, day = today.day })) --[[@as string]]
+end
+
 ---@param text string
 ---@return string|nil
 function M.resolve_date(text)
   local lower = text:lower()
   local today = os.date('*t') --[[@as osdate]]
 
-  if lower == 'today' then
-    return os.date('%Y-%m-%d', os.time({ year = today.year, month = today.month, day = today.day })) --[[@as string]]
+  if lower == 'today' or lower == 'eod' then
+    return today_str(today)
+  end
+
+  if lower == 'yesterday' then
+    return os.date(
+      '%Y-%m-%d',
+      os.time({ year = today.year, month = today.month, day = today.day - 1 })
+    ) --[[@as string]]
   end
 
   if lower == 'tomorrow' then
@@ -54,6 +87,54 @@ function M.resolve_date(text)
       '%Y-%m-%d',
       os.time({ year = today.year, month = today.month, day = today.day + 1 })
     ) --[[@as string]]
+  end
+
+  if lower == 'sow' then
+    local delta = -((today.wday - 2) % 7)
+    return os.date(
+      '%Y-%m-%d',
+      os.time({ year = today.year, month = today.month, day = today.day + delta })
+    ) --[[@as string]]
+  end
+
+  if lower == 'eow' then
+    local delta = (1 - today.wday) % 7
+    return os.date(
+      '%Y-%m-%d',
+      os.time({ year = today.year, month = today.month, day = today.day + delta })
+    ) --[[@as string]]
+  end
+
+  if lower == 'som' then
+    return os.date('%Y-%m-%d', os.time({ year = today.year, month = today.month, day = 1 })) --[[@as string]]
+  end
+
+  if lower == 'eom' then
+    return os.date('%Y-%m-%d', os.time({ year = today.year, month = today.month + 1, day = 0 })) --[[@as string]]
+  end
+
+  if lower == 'soq' then
+    local q = math.ceil(today.month / 3)
+    local first_month = (q - 1) * 3 + 1
+    return os.date('%Y-%m-%d', os.time({ year = today.year, month = first_month, day = 1 })) --[[@as string]]
+  end
+
+  if lower == 'eoq' then
+    local q = math.ceil(today.month / 3)
+    local last_month = q * 3
+    return os.date('%Y-%m-%d', os.time({ year = today.year, month = last_month + 1, day = 0 })) --[[@as string]]
+  end
+
+  if lower == 'soy' then
+    return os.date('%Y-%m-%d', os.time({ year = today.year, month = 1, day = 1 })) --[[@as string]]
+  end
+
+  if lower == 'eoy' then
+    return os.date('%Y-%m-%d', os.time({ year = today.year, month = 12, day = 31 })) --[[@as string]]
+  end
+
+  if lower == 'later' or lower == 'someday' then
+    return config.get().someday_date
   end
 
   local n = lower:match('^%+(%d+)d$')
@@ -68,6 +149,102 @@ function M.resolve_date(text)
           ),
       })
     ) --[[@as string]]
+  end
+
+  n = lower:match('^%+(%d+)w$')
+  if n then
+    return os.date(
+      '%Y-%m-%d',
+      os.time({
+        year = today.year,
+        month = today.month,
+        day = today.day + (
+            tonumber(n) --[[@as integer]]
+          ) * 7,
+      })
+    ) --[[@as string]]
+  end
+
+  n = lower:match('^%+(%d+)m$')
+  if n then
+    return os.date(
+      '%Y-%m-%d',
+      os.time({
+        year = today.year,
+        month = today.month + (
+            tonumber(n) --[[@as integer]]
+          ),
+        day = today.day,
+      })
+    ) --[[@as string]]
+  end
+
+  n = lower:match('^%-(%d+)d$')
+  if n then
+    return os.date(
+      '%Y-%m-%d',
+      os.time({
+        year = today.year,
+        month = today.month,
+        day = today.day - (
+            tonumber(n) --[[@as integer]]
+          ),
+      })
+    ) --[[@as string]]
+  end
+
+  n = lower:match('^%-(%d+)w$')
+  if n then
+    return os.date(
+      '%Y-%m-%d',
+      os.time({
+        year = today.year,
+        month = today.month,
+        day = today.day - (
+            tonumber(n) --[[@as integer]]
+          ) * 7,
+      })
+    ) --[[@as string]]
+  end
+
+  local ord = lower:match('^(%d+)[snrt][tdh]$')
+  if ord then
+    local day_num = tonumber(ord) --[[@as integer]]
+    if day_num >= 1 and day_num <= 31 then
+      local m, y = today.month, today.year
+      if today.day >= day_num then
+        m = m + 1
+        if m > 12 then
+          m = 1
+          y = y + 1
+        end
+      end
+      local t = os.time({ year = y, month = m, day = day_num })
+      local check = os.date('*t', t) --[[@as osdate]]
+      if check.day == day_num then
+        return os.date('%Y-%m-%d', t) --[[@as string]]
+      end
+      m = m + 1
+      if m > 12 then
+        m = 1
+        y = y + 1
+      end
+      t = os.time({ year = y, month = m, day = day_num })
+      check = os.date('*t', t) --[[@as osdate]]
+      if check.day == day_num then
+        return os.date('%Y-%m-%d', t) --[[@as string]]
+      end
+      return nil
+    end
+  end
+
+  local target_month = month_map[lower]
+  if target_month then
+    local y = today.year
+    if today.month >= target_month then
+      y = y + 1
+    end
+    return os.date('%Y-%m-%d', os.time({ year = y, month = target_month, day = 1 })) --[[@as string]]
   end
 
   local target_wday = weekday_map[lower]
@@ -85,7 +262,7 @@ end
 
 ---@param text string
 ---@return string description
----@return { due?: string, cat?: string } metadata
+---@return { due?: string, cat?: string, rec?: string, rec_mode?: 'scheduled'|'completion' } metadata
 function M.body(text)
   local tokens = {}
   for token in text:gmatch('%S+') do
@@ -95,8 +272,10 @@ function M.body(text)
   local metadata = {}
   local i = #tokens
   local dk = date_key()
+  local rk = recur_key()
   local date_pattern_strict = '^' .. vim.pesc(dk) .. ':(%d%d%d%d%-%d%d%-%d%d)$'
   local date_pattern_any = '^' .. vim.pesc(dk) .. ':(.+)$'
+  local rec_pattern = '^' .. vim.pesc(rk) .. ':(%S+)$'
 
   while i >= 1 do
     local token = tokens[i]
@@ -131,7 +310,25 @@ function M.body(text)
           metadata.cat = cat_val
           i = i - 1
         else
-          break
+          local rec_val = token:match(rec_pattern)
+          if rec_val then
+            if metadata.rec then
+              break
+            end
+            local recur = require('pending.recur')
+            local raw_spec = rec_val
+            if raw_spec:sub(1, 1) == '!' then
+              metadata.rec_mode = 'completion'
+              raw_spec = raw_spec:sub(2)
+            end
+            if not recur.validate(raw_spec) then
+              break
+            end
+            metadata.rec = raw_spec
+            i = i - 1
+          else
+            break
+          end
         end
       end
     end
@@ -148,7 +345,7 @@ end
 
 ---@param text string
 ---@return string description
----@return { due?: string, cat?: string } metadata
+---@return { due?: string, cat?: string, rec?: string, rec_mode?: 'scheduled'|'completion' } metadata
 function M.command_add(text)
   local cat_prefix = text:match('^(%S.-):%s')
   if cat_prefix then
