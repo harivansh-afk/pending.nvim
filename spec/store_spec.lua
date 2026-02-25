@@ -121,6 +121,27 @@ describe('store', function()
       local updated = store.get(t.id)
       assert.is_not_nil(updated['end'])
     end)
+
+    it('does not overwrite id or entry', function()
+      store.load()
+      local t = store.add({ description = 'Immutable fields' })
+      local original_id = t.id
+      local original_entry = t.entry
+      store.update(t.id, { id = 999, entry = 'x' })
+      local updated = store.get(original_id)
+      assert.are.equal(original_id, updated.id)
+      assert.are.equal(original_entry, updated.entry)
+    end)
+
+    it('does not overwrite end on second completion', function()
+      store.load()
+      local t = store.add({ description = 'Complete twice' })
+      store.update(t.id, { status = 'done', ['end'] = '2026-01-15T10:00:00Z' })
+      local first_end = store.get(t.id)['end']
+      store.update(t.id, { status = 'done' })
+      local task = store.get(t.id)
+      assert.are.equal(first_end, task['end'])
+    end)
   end)
 
   describe('delete', function()
