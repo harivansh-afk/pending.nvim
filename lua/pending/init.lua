@@ -135,6 +135,12 @@ function M.toggle_priority()
   store.update(id, { priority = new_priority })
   store.save()
   buffer.render(bufnr)
+  for lnum, m in ipairs(buffer.meta()) do
+    if m.id == id then
+      vim.api.nvim_win_set_cursor(0, { lnum, 0 })
+      break
+    end
+  end
 end
 
 function M.prompt_date()
