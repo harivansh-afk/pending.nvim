@@ -6,6 +6,7 @@ vim.g.loaded_pending = true
 vim.api.nvim_create_user_command('Pending', function(opts)
   require('pending').command(opts.args)
 end, {
+  bar = true,
   nargs = '*',
   complete = function(arg_lead, cmd_line)
     local subcmds = { 'add', 'sync', 'archive', 'due', 'undo' }
