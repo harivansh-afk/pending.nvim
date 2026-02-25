@@ -61,6 +61,12 @@ function M._setup_buf_mappings(bufnr)
   vim.keymap.set('n', 'U', function()
     M.undo_write()
   end, opts)
+  vim.keymap.set('n', 'o', function()
+    buffer.open_line(false)
+  end, opts)
+  vim.keymap.set('n', 'O', function()
+    buffer.open_line(true)
+  end, opts)
 end
 
 ---@param bufnr integer
