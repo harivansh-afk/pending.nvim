@@ -135,5 +135,51 @@ describe('diff', function()
       local task = store.get(1)
       assert.are.equal('Work', task.category)
     end)
+
+    it('does not update modified when task is unchanged', function()
+      store.add({ description = 'Stable task', category = 'Inbox' })
+      store.save()
+      local lines = {
+        'Inbox',
+        '/1/  Stable task',
+      }
+      diff.apply(lines)
+      store.unload()
+      store.load()
+      local modified_after_first = store.get(1).modified
+      diff.apply(lines)
+      store.unload()
+      store.load()
+      local task = store.get(1)
+      assert.are.equal(modified_after_first, task.modified)
+    end)
+
+    it('clears due when removed from buffer line', function()
+      store.add({ description = 'Pay bill', due = '2026-03-15' })
+      store.save()
+      local lines = {
+        'Inbox',
+        '/1/  Pay bill',
+      }
+      diff.apply(lines)
+      store.unload()
+      store.load()
+      local task = store.get(1)
+      assert.is_nil(task.due)
+    end)
+
+    it('clears priority when ! is removed from buffer line', function()
+      store.add({ description = 'Task name', priority = 1 })
+      store.save()
+      local lines = {
+        'Inbox',
+        '/1/  Task name',
+      }
+      diff.apply(lines)
+      store.unload()
+      store.load()
+      local task = store.get(1)
+      assert.are.equal(0, task.priority)
+    end)
   end)
 end)
