@@ -87,6 +87,67 @@ describe('parse', function()
       assert.are.equal('Buy milk due:2026-03-15', desc)
       assert.is_nil(meta.due)
     end)
+
+    it('resolves due:today to today date', function()
+      local desc, meta = parse.body('Buy milk due:today')
+      assert.are.equal('Buy milk', desc)
+      assert.are.equal(os.date('%Y-%m-%d'), meta.due)
+    end)
+
+    it('resolves due:+2d to today plus 2 days', function()
+      local today = os.date('*t') --[[@as osdate]]
+      local expected = os.date('%Y-%m-%d', os.time({ year = today.year, month = today.month, day = today.day + 2 }))
+      local desc, meta = parse.body('Task due:+2d')
+      assert.are.equal('Task', desc)
+      assert.are.equal(expected, meta.due)
+    end)
+
+    it('leaves unresolvable due token in description', function()
+      local desc, meta = parse.body('Task due:garbage')
+      assert.is_nil(meta.due)
+      assert.truthy(desc:find('due:garbage', 1, true))
+    end)
+  end)
+
+  describe('parse.resolve_date', function()
+    it("returns today's date for 'today'", function()
+      local result = parse.resolve_date('today')
+      assert.are.equal(os.date('%Y-%m-%d'), result)
+    end)
+
+    it("returns tomorrow's date for 'tomorrow'", function()
+      local expected = os.date('%Y-%m-%d', os.time() + 86400)
+      local result = parse.resolve_date('tomorrow')
+      assert.are.equal(expected, result)
+    end)
+
+    it("returns today + 3 days for '+3d'", function()
+      local today = os.date('*t') --[[@as osdate]]
+      local expected = os.date('%Y-%m-%d', os.time({ year = today.year, month = today.month, day = today.day + 3 }))
+      local result = parse.resolve_date('+3d')
+      assert.are.equal(expected, result)
+    end)
+
+    it("returns today for '+0d'", function()
+      local result = parse.resolve_date('+0d')
+      assert.are.equal(os.date('%Y-%m-%d'), result)
+    end)
+
+    it("returns a future Monday (or today) for 'mon'", function()
+      local result = parse.resolve_date('mon')
+      assert.is_not_nil(result)
+      assert.truthy(result:match('^%d%d%d%d%-%d%d%-%d%d$'))
+    end)
+
+    it("returns nil for garbage input", function()
+      local result = parse.resolve_date('notadate')
+      assert.is_nil(result)
+    end)
+
+    it("returns nil for empty string", function()
+      local result = parse.resolve_date('')
+      assert.is_nil(result)
+    end)
   end)
 
   describe('command_add', function()
