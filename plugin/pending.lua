@@ -30,8 +30,12 @@ vim.keymap.set('n', '<Plug>(pending-view)', function()
   require('pending.buffer').toggle_view()
 end)
 
-vim.keymap.set('n', '<Plug>(pending-priority)', function()
-  require('pending').toggle_priority()
+vim.keymap.set('n', '<Plug>(pending-priority-up)', function()
+  require('pending').change_priority(1)
+end)
+
+vim.keymap.set('n', '<Plug>(pending-priority-down)', function()
+  require('pending').change_priority(-1)
 end)
 
 vim.keymap.set('n', '<Plug>(pending-date)', function()

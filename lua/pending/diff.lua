@@ -34,10 +34,11 @@ function M.parse_buffer(lines)
       table.insert(result, { type = 'blank', lnum = i })
     elseif id or body then
       local stripped = body:match('^  (.+)$') or body
+      local prio_str = stripped:match('^%[(%d+)%] ')
       local priority = 0
-      if stripped:match('^! ') then
-        priority = 1
-        stripped = stripped:sub(3)
+      if prio_str then
+        priority = tonumber(prio_str)
+        stripped = stripped:sub(#prio_str + 4)
       end
       local description, metadata = parse.body(stripped)
       if description and description ~= '' then
