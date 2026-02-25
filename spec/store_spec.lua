@@ -92,7 +92,7 @@ describe('store', function()
       assert.are.equal(1, t1.id)
       assert.are.equal(2, t2.id)
       assert.are.equal('pending', t1.status)
-      assert.are.equal('Inbox', t1.category)
+      assert.are.equal('Todo', t1.category)
     end)
 
     it('uses provided category', function()

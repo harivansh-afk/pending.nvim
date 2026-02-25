@@ -8,7 +8,7 @@ vim.api.nvim_create_user_command('Pending', function(opts)
 end, {
   nargs = '*',
   complete = function(arg_lead, cmd_line)
-    local subcmds = { 'add', 'sync', 'archive' }
+    local subcmds = { 'add', 'sync', 'archive', 'due', 'undo' }
     if not cmd_line:match('^Pending%s+%S') then
       return vim.tbl_filter(function(s)
         return s:find(arg_lead, 1, true) == 1
@@ -30,12 +30,8 @@ vim.keymap.set('n', '<Plug>(pending-view)', function()
   require('pending.buffer').toggle_view()
 end)
 
-vim.keymap.set('n', '<Plug>(pending-priority-up)', function()
-  require('pending').change_priority(1)
-end)
-
-vim.keymap.set('n', '<Plug>(pending-priority-down)', function()
-  require('pending').change_priority(-1)
+vim.keymap.set('n', '<Plug>(pending-priority)', function()
+  require('pending').toggle_priority()
 end)
 
 vim.keymap.set('n', '<Plug>(pending-date)', function()

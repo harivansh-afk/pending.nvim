@@ -25,12 +25,12 @@ describe('diff', function()
   describe('parse_buffer', function()
     it('parses headers and tasks', function()
       local lines = {
-        'School',
-        '/1/  Do homework',
-        '/2/  [1] Read chapter 5',
+        '## School',
+        '/1/- [ ] Do homework',
+        '/2/- [!] Read chapter 5',
         '',
-        'Errands',
-        '/3/  Buy groceries',
+        '## Errands',
+        '/3/- [ ] Buy groceries',
       }
       local result = diff.parse_buffer(lines)
       assert.are.equal(6, #result)
@@ -48,8 +48,8 @@ describe('diff', function()
 
     it('handles new tasks without ids', function()
       local lines = {
-        'Inbox',
-        '  New task here',
+        '## Inbox',
+        '- [ ] New task here',
       }
       local result = diff.parse_buffer(lines)
       assert.are.equal(2, #result)
@@ -60,8 +60,8 @@ describe('diff', function()
 
     it('inline cat: token overrides header category', function()
       local lines = {
-        'Inbox',
-        '/1/  Buy milk cat:Work',
+        '## Inbox',
+        '/1/- [ ] Buy milk cat:Work',
       }
       local result = diff.parse_buffer(lines)
       assert.are.equal(2, #result)
@@ -71,8 +71,8 @@ describe('diff', function()
 
     it('inline due: token is parsed', function()
       local lines = {
-        'Inbox',
-        '/1/  Buy milk due:2026-03-15',
+        '## Inbox',
+        '/1/- [ ] Buy milk due:2026-03-15',
       }
       local result = diff.parse_buffer(lines)
       assert.are.equal(2, #result)
@@ -84,9 +84,9 @@ describe('diff', function()
   describe('apply', function()
     it('creates new tasks from buffer lines', function()
       local lines = {
-        'Inbox',
-        '  First task',
-        '  Second task',
+        '## Inbox',
+        '- [ ] First task',
+        '- [ ] Second task',
       }
       diff.apply(lines)
       store.unload()
@@ -102,8 +102,8 @@ describe('diff', function()
       store.add({ description = 'Delete me' })
       store.save()
       local lines = {
-        'Inbox',
-        '/1/  Keep me',
+        '## Inbox',
+        '/1/- [ ] Keep me',
       }
       diff.apply(lines)
       store.unload()
@@ -119,8 +119,8 @@ describe('diff', function()
       store.add({ description = 'Original' })
       store.save()
       local lines = {
-        'Inbox',
-        '/1/  Renamed',
+        '## Inbox',
+        '/1/- [ ] Renamed',
       }
       diff.apply(lines)
       store.unload()
@@ -134,8 +134,8 @@ describe('diff', function()
       t.modified = '2020-01-01T00:00:00Z'
       store.save()
       local lines = {
-        'Inbox',
-        '/1/  Renamed',
+        '## Inbox',
+        '/1/- [ ] Renamed',
       }
       diff.apply(lines)
       store.unload()
@@ -149,9 +149,9 @@ describe('diff', function()
       store.add({ description = 'Original' })
       store.save()
       local lines = {
-        'Inbox',
-        '/1/  Original',
-        '/1/  Copy of original',
+        '## Inbox',
+        '/1/- [ ] Original',
+        '/1/- [ ] Copy of original',
       }
       diff.apply(lines)
       store.unload()
@@ -164,8 +164,8 @@ describe('diff', function()
       store.add({ description = 'Moving task', category = 'Inbox' })
       store.save()
       local lines = {
-        'Work',
-        '/1/  Moving task',
+        '## Work',
+        '/1/- [ ] Moving task',
       }
       diff.apply(lines)
       store.unload()
@@ -178,8 +178,8 @@ describe('diff', function()
       store.add({ description = 'Stable task', category = 'Inbox' })
       store.save()
       local lines = {
-        'Inbox',
-        '/1/  Stable task',
+        '## Inbox',
+        '/1/- [ ] Stable task',
       }
       diff.apply(lines)
       store.unload()
@@ -196,8 +196,8 @@ describe('diff', function()
       store.add({ description = 'Pay bill', due = '2026-03-15' })
       store.save()
       local lines = {
-        'Inbox',
-        '/1/  Pay bill',
+        '## Inbox',
+        '/1/- [ ] Pay bill',
       }
       diff.apply(lines)
       store.unload()
@@ -210,8 +210,8 @@ describe('diff', function()
       store.add({ description = 'Task name', priority = 1 })
       store.save()
       local lines = {
-        'Inbox',
-        '/1/  Task name',
+        '## Inbox',
+        '/1/- [ ] Task name',
       }
       diff.apply(lines)
       store.unload()
