@@ -57,7 +57,7 @@ local function setup_syntax(bufnr)
       syntax clear
       syntax match taskId /^\/\d\+\// conceal
       syntax match taskHeader /^\S.*$/ contains=taskId
-      syntax match taskPriority /! / contained containedin=taskLine
+      syntax match taskPriority /\[\d\+\] / contained containedin=taskLine
       syntax match taskLine /^\/\d\+\/  .*$/ contains=taskId,taskPriority
     ]])
   end)

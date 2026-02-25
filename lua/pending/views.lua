@@ -9,6 +9,7 @@ local config = require('pending.config')
 ---@field category? string
 ---@field overdue? boolean
 ---@field show_category? boolean
+---@field priority? integer
 
 ---@class pending.views
 local M = {}
@@ -138,7 +139,7 @@ function M.category_view(tasks)
     for _, task in ipairs(all) do
       local prefix = '/' .. task.id .. '/'
       local indent = '  '
-      local prio = task.priority == 1 and '! ' or ''
+      local prio = task.priority > 0 and ('[' .. task.priority .. '] ') or ''
       local line = prefix .. indent .. prio .. task.description
       table.insert(lines, line)
       table.insert(meta, {

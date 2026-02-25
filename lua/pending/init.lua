@@ -52,8 +52,17 @@ function M._setup_buf_mappings(bufnr)
   vim.keymap.set('n', 'g?', function()
     M.show_help()
   end, opts)
-  vim.keymap.set('n', '!', function()
-    M.toggle_priority()
+  vim.keymap.set('n', '<C-a>', function()
+    M.change_priority(1)
+  end, opts)
+  vim.keymap.set('n', '<C-x>', function()
+    M.change_priority(-1)
+  end, opts)
+  vim.keymap.set('v', 'g<C-a>', function()
+    M.change_priority_visual(1)
+  end, opts)
+  vim.keymap.set('v', 'g<C-x>', function()
+    M.change_priority_visual(-1)
   end, opts)
   vim.keymap.set('n', 'D', function()
     M.prompt_date()
@@ -119,7 +128,8 @@ function M.toggle_complete()
   buffer.render(bufnr)
 end
 
-function M.toggle_priority()
+---@param delta integer
+function M.change_priority(delta)
   local bufnr = buffer.bufnr()
   if not bufnr then
     return
@@ -137,7 +147,7 @@ function M.toggle_priority()
   if not task then
     return
   end
-  local new_priority = task.priority == 1 and 0 or 1
+  local new_priority = math.max(0, task.priority + delta)
   store.update(id, { priority = new_priority })
   store.save()
   buffer.render(bufnr)
@@ -146,6 +156,33 @@ function M.toggle_priority()
       vim.api.nvim_win_set_cursor(0, { lnum, 0 })
       break
     end
+  end
+end
+
+---@param delta integer
+function M.change_priority_visual(delta)
+  local bufnr = buffer.bufnr()
+  if not bufnr then
+    return
+  end
+  local start_row = vim.fn.line("'<")
+  local end_row = vim.fn.line("'>")
+  local meta = buffer.meta()
+  local changed = false
+  for row = start_row, end_row do
+    local m = meta[row]
+    if m and m.type == 'task' and m.id then
+      local task = store.get(m.id)
+      if task then
+        local new_priority = math.max(0, task.priority + delta)
+        store.update(m.id, { priority = new_priority })
+        changed = true
+      end
+    end
+  end
+  if changed then
+    store.save()
+    buffer.render(bufnr)
   end
 end
 
@@ -305,7 +342,10 @@ function M.show_help()
     '',
     '<CR>     Toggle complete/uncomplete',
     '<Tab>    Switch category/priority view',
-    '!        Toggle priority',
+    '<C-a>    Raise priority level',
+    '<C-x>    Lower priority level',
+    'g<C-a>   Raise priority for visual selection',
+    'g<C-x>   Lower priority for visual selection',
     'D        Set due date',
     'U        Undo last write',
     'o / O    Add new task line',
@@ -330,7 +370,8 @@ function M.show_help()
     '  Empty input clears due date',
     '',
     'Highlights:',
-    '  PendingOverdue  overdue tasks (red)',
+    '  PendingOverdue   overdue tasks (red)',
+    '  PendingPriority  [N] priority prefix',
     '',
     'Press q or <Esc> to close',
   }
