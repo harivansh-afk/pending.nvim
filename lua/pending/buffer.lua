@@ -63,7 +63,6 @@ local function setup_syntax(bufnr)
   end)
 end
 
-
 ---@param above boolean
 function M.open_line(above)
   local bufnr = task_bufnr
@@ -142,11 +141,11 @@ local function apply_extmarks(bufnr, line_meta)
 end
 
 local function setup_highlights()
-  vim.api.nvim_set_hl(0, 'PendingHeader',   { link = 'Title',           default = true })
-  vim.api.nvim_set_hl(0, 'PendingDue',      { link = 'DiagnosticHint',  default = true })
-  vim.api.nvim_set_hl(0, 'PendingOverdue',  { link = 'DiagnosticError', default = true })
-  vim.api.nvim_set_hl(0, 'PendingDone',     { link = 'Comment',         default = true })
-  vim.api.nvim_set_hl(0, 'PendingPriority', { link = 'DiagnosticWarn',  default = true })
+  vim.api.nvim_set_hl(0, 'PendingHeader', { link = 'Title', default = true })
+  vim.api.nvim_set_hl(0, 'PendingDue', { link = 'DiagnosticHint', default = true })
+  vim.api.nvim_set_hl(0, 'PendingOverdue', { link = 'DiagnosticError', default = true })
+  vim.api.nvim_set_hl(0, 'PendingDone', { link = 'Comment', default = true })
+  vim.api.nvim_set_hl(0, 'PendingPriority', { link = 'DiagnosticWarn', default = true })
 end
 
 ---@param bufnr? integer
