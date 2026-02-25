@@ -116,7 +116,7 @@ describe('views', function()
       assert.are.equal('/1/  My task', task_line)
     end)
 
-    it('formats priority task lines as /ID/  ! description', function()
+    it('formats priority task lines as /ID/  [N] description', function()
       store.add({ description = 'Important', category = 'Inbox', priority = 1 })
       local lines, meta = views.category_view(store.active_tasks())
       local task_line
@@ -125,7 +125,7 @@ describe('views', function()
           task_line = lines[i]
         end
       end
-      assert.are.equal('/1/  ! Important', task_line)
+      assert.are.equal('/1/  [1] Important', task_line)
     end)
 
     it('sets LineMeta type=header for header lines with correct category', function()
