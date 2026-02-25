@@ -27,7 +27,7 @@ describe('diff', function()
       local lines = {
         'School',
         '/1/  Do homework',
-        '/2/  ! Read chapter 5',
+        '/2/  [1] Read chapter 5',
         '',
         'Errands',
         '/3/  Buy groceries',
@@ -168,7 +168,7 @@ describe('diff', function()
       assert.is_nil(task.due)
     end)
 
-    it('clears priority when ! is removed from buffer line', function()
+    it('clears priority when [N] is removed from buffer line', function()
       store.add({ description = 'Task name', priority = 1 })
       store.save()
       local lines = {
