@@ -7,6 +7,8 @@ local M = {}
 
 ---@type integer?
 local task_bufnr = nil
+---@type integer?
+local task_winid = nil
 local task_ns = vim.api.nvim_create_namespace('pending')
 ---@type 'category'|'priority'|nil
 local current_view = nil
@@ -25,9 +27,25 @@ function M.bufnr()
   return task_bufnr
 end
 
+---@return integer?
+function M.winid()
+  return task_winid
+end
+
 ---@return string?
 function M.current_view_name()
   return current_view
+end
+
+function M.clear_winid()
+  task_winid = nil
+end
+
+function M.close()
+  if task_winid and vim.api.nvim_win_is_valid(task_winid) then
+    vim.api.nvim_win_close(task_winid, false)
+  end
+  task_winid = nil
 end
 
 ---@param bufnr integer
@@ -50,6 +68,7 @@ local function set_win_options(winid)
   vim.wo[winid].foldcolumn = '0'
   vim.wo[winid].spell = false
   vim.wo[winid].cursorline = true
+  vim.wo[winid].winfixheight = true
 end
 
 ---@param bufnr integer
@@ -251,24 +270,25 @@ function M.open()
   setup_highlights()
   store.load()
 
-  if task_bufnr and vim.api.nvim_buf_is_valid(task_bufnr) then
-    local wins = vim.fn.win_findbuf(task_bufnr)
-    if #wins > 0 then
-      vim.api.nvim_set_current_win(wins[1])
-      M.render(task_bufnr)
-      return task_bufnr
-    end
-    vim.api.nvim_set_current_buf(task_bufnr)
-    set_win_options(vim.api.nvim_get_current_win())
+  if task_winid and vim.api.nvim_win_is_valid(task_winid) then
+    vim.api.nvim_set_current_win(task_winid)
     M.render(task_bufnr)
-    return task_bufnr
+    return task_bufnr --[[@as integer]]
   end
 
-  task_bufnr = vim.api.nvim_create_buf(true, false)
+  if not (task_bufnr and vim.api.nvim_buf_is_valid(task_bufnr)) then
+    task_bufnr = vim.api.nvim_create_buf(true, false)
+    set_buf_options(task_bufnr)
+  end
 
-  set_buf_options(task_bufnr)
-  vim.api.nvim_set_current_buf(task_bufnr)
-  set_win_options(vim.api.nvim_get_current_win())
+  vim.cmd('botright new')
+  task_winid = vim.api.nvim_get_current_win()
+  vim.api.nvim_win_set_buf(task_winid, task_bufnr)
+  local h = config.get().drawer_height
+  if h and h > 0 then
+    vim.api.nvim_win_set_height(task_winid, h)
+  end
+  set_win_options(task_winid)
 
   M.render(task_bufnr)
 
