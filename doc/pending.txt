@@ -35,7 +35,7 @@ Features: ~
   names, month names, ordinals, and more
 - Recurring tasks with automatic next-date spawning on completion
 - Two views: category (default) and priority flat list
-- Multi-level undo (up to 20 `:w` saves, session-only)
+- Multi-level undo (up to 20 `:w` saves, persisted across sessions)
 - Quick-add from the command line with `:Pending add`
 - Quickfix list of overdue/due-today tasks via `:Pending due`
 - Foldable category sections (`zc`/`zo`) in category view
@@ -149,6 +149,23 @@ token, the `D` prompt, and `:Pending add`.
     `soy` / `eoy`       January 1 / December 31 of current year
     `later` / `someday`  Sentinel date (default: `9999-12-30`)
 
+Time suffix: ~                                             *pending-dates-time*
+Any named date or absolute date accepts an `@` time suffix. Supported
+formats: `HH:MM` (24h), `H:MM`, bare hour (`9`, `14`), and am/pm
+(`2pm`, `9:30am`, `12am`). All forms are normalized to `HH:MM` on save. >
+
+    due:tomorrow@2pm         " tomorrow at 14:00
+    due:fri@9                " next Friday at 09:00
+    due:+1w@17:00            " one week from today at 17:00
+    due:tomorrow@9:30am      " tomorrow at 09:30
+    due:2026-03-15@08:00     " absolute date with time
+    due:2026-03-15T14:30     " ISO 8601 datetime (also accepted)
+<
+
+Tasks with a time component are not considered overdue until after the
+specified time. The time is displayed alongside the date in virtual text
+and preserved across recurrence advances.
+
 ==============================================================================
 RECURRENCE                                               *pending-recurrence*
 
@@ -242,7 +259,7 @@ COMMANDS                                                    *pending-commands*
 :Pending undo
     Undo the last `:w` save, restoring the task store to its previous state.
     Equivalent to the `U` buffer-local key (see |pending-mappings|). Up to 20
-    levels of undo are retained per session.
+    levels of undo are persisted across sessions.
 
 ==============================================================================
 MAPPINGS                                                    *pending-mappings*
@@ -416,6 +433,19 @@ Fields: ~
                          Google Calendar sync configuration. See
                          |pending.GcalConfig|. Omit this field entirely to
                          disable Google Calendar sync.
+
+==============================================================================
+RECIPES                                                      *pending-recipes*
+
+Configure blink.cmp to use pending.nvim's omnifunc as a completion source: >lua
+    require('blink.cmp').setup({
+      sources = {
+        per_filetype = {
+          pending = { 'omni', 'buffer' },
+        },
+      },
+    })
+<
 
 ==============================================================================
 GOOGLE CALENDAR                                                 *pending-gcal*
