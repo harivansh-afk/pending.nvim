@@ -1,4 +1,5 @@
 local config = require('pending.config')
+local parse = require('pending.parse')
 
 ---@class pending.LineMeta
 ---@field type 'task'|'header'|'blank'
@@ -38,25 +39,6 @@ local function format_due(due)
     formatted = formatted .. ' ' .. hh .. ':' .. mm
   end
   return formatted
-end
-
----@param due string
----@return boolean
-local function is_overdue(due)
-  local now = os.date('*t') --[[@as osdate]]
-  local today = os.date('%Y-%m-%d') --[[@as string]]
-  local date_part, time_part = due:match('^(.+)T(.+)$')
-  if not date_part then
-    return due < today
-  end
-  if date_part < today then
-    return true
-  end
-  if date_part > today then
-    return false
-  end
-  local current_time = string.format('%02d:%02d', now.hour, now.min)
-  return time_part < current_time
 end
 
 ---@param tasks pending.Task[]
@@ -174,7 +156,8 @@ function M.category_view(tasks)
         raw_due = task.due,
         status = task.status,
         category = cat,
-        overdue = task.status == 'pending' and task.due ~= nil and is_overdue(task.due) or nil,
+        overdue = task.status == 'pending' and task.due ~= nil and parse.is_overdue(task.due)
+          or nil,
         recur = task.recur,
       })
     end
@@ -224,7 +207,7 @@ function M.priority_view(tasks)
       raw_due = task.due,
       status = task.status,
       category = task.category,
-      overdue = task.status == 'pending' and task.due ~= nil and is_overdue(task.due) or nil,
+      overdue = task.status == 'pending' and task.due ~= nil and parse.is_overdue(task.due) or nil,
       show_category = true,
       recur = task.recur,
     })
