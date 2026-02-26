@@ -11,6 +11,14 @@
 ---@field undo? string|false
 ---@field open_line? string|false
 ---@field open_line_above? string|false
+---@field a_task? string|false
+---@field i_task? string|false
+---@field a_category? string|false
+---@field i_category? string|false
+---@field next_header? string|false
+---@field prev_header? string|false
+---@field next_task? string|false
+---@field prev_task? string|false
 
 ---@class pending.Config
 ---@field data_path string
@@ -22,6 +30,7 @@
 ---@field someday_date string
 ---@field category_order? string[]
 ---@field drawer_height? integer
+---@field debug? boolean
 ---@field keymaps pending.Keymaps
 ---@field gcal? pending.GcalConfig
 
@@ -47,6 +56,14 @@ local defaults = {
     undo = 'U',
     open_line = 'o',
     open_line_above = 'O',
+    a_task = 'at',
+    i_task = 'it',
+    a_category = 'aC',
+    i_category = 'iC',
+    next_header = ']]',
+    prev_header = '[[',
+    next_task = ']t',
+    prev_task = '[t',
   },
 }
 
