@@ -503,6 +503,7 @@ function M.sync()
   end
 
   store.save()
+  require('pending')._recompute_counts()
   vim.notify(
     string.format(
       'pending.nvim: Synced to Google Calendar (created: %d, updated: %d, deleted: %d)',
