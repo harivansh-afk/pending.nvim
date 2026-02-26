@@ -27,8 +27,13 @@ end
 function M.parse_buffer(lines)
   local result = {}
   local current_category = nil
+  local start = 1
+  if lines[1] and lines[1]:match('^FILTER:') then
+    start = 2
+  end
 
-  for i, line in ipairs(lines) do
+  for i = start, #lines do
+    local line = lines[i]
     local id, body = line:match('^/(%d+)/(- %[.%] .*)$')
     if not id then
       body = line:match('^(- %[.%] .*)$')
@@ -65,8 +70,9 @@ function M.parse_buffer(lines)
 end
 
 ---@param lines string[]
+---@param hidden_ids? table<integer, true>
 ---@return nil
-function M.apply(lines)
+function M.apply(lines, hidden_ids)
   local parsed = M.parse_buffer(lines)
   local now = timestamp()
   local data = store.data()
@@ -160,7 +166,7 @@ function M.apply(lines)
   end
 
   for id, task in pairs(old_by_id) do
-    if not seen_ids[id] then
+    if not seen_ids[id] and not (hidden_ids and hidden_ids[id]) then
       task.status = 'deleted'
       task['end'] = now
       task.modified = now

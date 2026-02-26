@@ -164,9 +164,33 @@ end, {
   bar = true,
   nargs = '*',
   complete = function(arg_lead, cmd_line)
-    local subcmds = { 'add', 'archive', 'due', 'edit', 'sync', 'undo' }
+    local subcmds = { 'add', 'archive', 'due', 'edit', 'filter', 'sync', 'undo' }
     if not cmd_line:match('^Pending%s+%S') then
       return filter_candidates(arg_lead, subcmds)
+    end
+    if cmd_line:match('^Pending%s+filter') then
+      local after_filter = cmd_line:match('^Pending%s+filter%s+(.*)') or ''
+      local used = {}
+      for word in after_filter:gmatch('%S+') do
+        used[word] = true
+      end
+      local candidates = { 'clear', 'overdue', 'today', 'priority' }
+      local store = require('pending.store')
+      store.load()
+      local seen = {}
+      for _, task in ipairs(store.active_tasks()) do
+        if task.category and not seen[task.category] then
+          seen[task.category] = true
+          table.insert(candidates, 'cat:' .. task.category)
+        end
+      end
+      local filtered = {}
+      for _, c in ipairs(candidates) do
+        if not used[c] and (arg_lead == '' or c:find(arg_lead, 1, true) == 1) then
+          table.insert(filtered, c)
+        end
+      end
+      return filtered
     end
     if cmd_line:match('^Pending%s+edit') then
       return complete_edit(arg_lead, cmd_line)
