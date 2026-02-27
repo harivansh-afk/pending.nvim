@@ -631,12 +631,6 @@ Fields: ~
                          name and the value is the backend-specific config
                          table. Currently only `gcal` is built-in.
 
-    {gcal}               (table, default: nil)
-                         Legacy shorthand for `sync.gcal`. If `gcal` is set
-                         but `sync.gcal` is not, the value is migrated
-                         automatically. New configs should use `sync.gcal`
-                         instead. See |pending.GcalConfig|.
-
     {icons}              (table)                          *pending.Icons*
                          Icon characters displayed in the buffer. Fields:
                            {pending}   Uncompleted task icon. Default: '○'
@@ -880,9 +874,6 @@ Configuration: >lua
       },
     }
 <
-
-The legacy `gcal` top-level key is still accepted and migrated automatically.
-New configurations should use `sync.gcal`.
 
                                                           *pending.GcalConfig*
 Fields: ~

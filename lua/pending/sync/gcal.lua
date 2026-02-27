@@ -23,7 +23,7 @@ local SCOPE = 'https://www.googleapis.com/auth/calendar'
 ---@return table<string, any>
 local function gcal_config()
   local cfg = config.get()
-  return (cfg.sync and cfg.sync.gcal) or cfg.gcal or {}
+  return (cfg.sync and cfg.sync.gcal) or {}
 end
 
 ---@return string
