@@ -1,25 +1,27 @@
 require('spec.helpers')
 
+local buffer = require('pending.buffer')
 local config = require('pending.config')
 local store = require('pending.store')
 
 describe('complete', function()
   local tmpdir
+  local s
   local complete = require('pending.complete')
 
   before_each(function()
     tmpdir = vim.fn.tempname()
     vim.fn.mkdir(tmpdir, 'p')
-    vim.g.pending = { data_path = tmpdir .. '/tasks.json' }
     config.reset()
-    store.unload()
-    store.load()
+    s = store.new(tmpdir .. '/tasks.json')
+    s:load()
+    buffer.set_store(s)
   end)
 
   after_each(function()
     vim.fn.delete(tmpdir, 'rf')
-    vim.g.pending = nil
     config.reset()
+    buffer.set_store(nil)
   end)
 
   describe('findstart', function()
@@ -66,9 +68,9 @@ describe('complete', function()
 
   describe('completions', function()
     it('returns existing categories for cat:', function()
-      store.add({ description = 'A', category = 'Work' })
-      store.add({ description = 'B', category = 'Home' })
-      store.add({ description = 'C', category = 'Work' })
+      s:add({ description = 'A', category = 'Work' })
+      s:add({ description = 'B', category = 'Home' })
+      s:add({ description = 'C', category = 'Work' })
       local bufnr = vim.api.nvim_create_buf(false, true)
       vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { '- [ ] task cat: x' })
       vim.api.nvim_set_current_buf(bufnr)
@@ -85,8 +87,8 @@ describe('complete', function()
     end)
 
     it('filters categories by base', function()
-      store.add({ description = 'A', category = 'Work' })
-      store.add({ description = 'B', category = 'Home' })
+      s:add({ description = 'A', category = 'Work' })
+      s:add({ description = 'B', category = 'Home' })
       local bufnr = vim.api.nvim_create_buf(false, true)
       vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { '- [ ] task cat:W' })
       vim.api.nvim_set_current_buf(bufnr)

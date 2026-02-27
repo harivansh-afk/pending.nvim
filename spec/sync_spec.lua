@@ -1,7 +1,6 @@
 require('spec.helpers')
 
 local config = require('pending.config')
-local store = require('pending.store')
 
 describe('sync', function()
   local tmpdir
@@ -12,7 +11,6 @@ describe('sync', function()
     vim.fn.mkdir(tmpdir, 'p')
     vim.g.pending = { data_path = tmpdir .. '/tasks.json' }
     config.reset()
-    store.unload()
     package.loaded['pending'] = nil
     pending = require('pending')
   end)
@@ -21,7 +19,6 @@ describe('sync', function()
     vim.fn.delete(tmpdir, 'rf')
     vim.g.pending = nil
     config.reset()
-    store.unload()
     package.loaded['pending'] = nil
   end)
 

@@ -15,10 +15,13 @@ end
 
 ---@return string[]
 local function get_categories()
-  local store = require('pending.store')
+  local s = require('pending.buffer').store()
+  if not s then
+    return {}
+  end
   local seen = {}
   local result = {}
-  for _, task in ipairs(store.active_tasks()) do
+  for _, task in ipairs(s:active_tasks()) do
     local cat = task.category
     if cat and not seen[cat] then
       seen[cat] = true
