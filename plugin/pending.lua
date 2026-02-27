@@ -12,13 +12,11 @@ local function edit_field_candidates()
     dk .. ':',
     'cat:',
     rk .. ':',
-    'file:',
     '+!',
     '-!',
     '-' .. dk,
     '-cat',
     '-' .. rk,
-    '-file',
   }
 end
 
@@ -298,14 +296,6 @@ end)
 
 vim.keymap.set({ 'n', 'x', 'o' }, '<Plug>(pending-prev-task)', function()
   require('pending.textobj').prev_task(vim.v.count1)
-end)
-
-vim.keymap.set('n', '<Plug>(pending-goto-file)', function()
-  require('pending').goto_file()
-end)
-
-vim.keymap.set('n', '<Plug>(pending-add-here)', function()
-  require('pending').add_here()
 end)
 
 vim.keymap.set('n', '<Plug>(pending-tab)', function()
