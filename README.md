@@ -2,7 +2,7 @@
 
 Edit tasks like text. `:w` saves them.
 
-<!-- insert preview -->
+![demo](assets/demo.gif)
 
 ## Requirements
 
@@ -23,6 +23,21 @@ luarocks install pending.nvim
 ```vim
 :help pending.nvim
 ```
+
+## Icons
+
+pending.nvim renders task status and metadata using configurable icon characters. The defaults use plain unicode (no nerd font required):
+
+```lua
+vim.g.pending = {
+  icons = {
+    pending = '○', done = '✓', priority = '●',
+    header = '▸', due = '·', recur = '↺', category = '#',
+  },
+}
+```
+
+See `:help pending.Icons` for nerd font examples.
 
 ## Acknowledgements
 
