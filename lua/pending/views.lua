@@ -12,6 +12,7 @@ local parse = require('pending.parse')
 ---@field show_category? boolean
 ---@field priority? integer
 ---@field recur? string
+---@field file? string
 
 ---@class pending.views
 local M = {}
@@ -159,6 +160,7 @@ function M.category_view(tasks)
         overdue = task.status == 'pending' and task.due ~= nil and parse.is_overdue(task.due)
           or nil,
         recur = task.recur,
+        file = task._extra and task._extra.file or nil,
       })
     end
   end
@@ -210,6 +212,7 @@ function M.priority_view(tasks)
       overdue = task.status == 'pending' and task.due ~= nil and parse.is_overdue(task.due) or nil,
       show_category = true,
       recur = task.recur,
+      file = task._extra and task._extra.file or nil,
     })
   end
 

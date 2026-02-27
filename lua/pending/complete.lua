@@ -121,6 +121,7 @@ function M.omnifunc(findstart, base)
       { vim.pesc(dk) .. ':([%S]*)$', dk },
       { 'cat:([%S]*)$', 'cat' },
       { vim.pesc(rk) .. ':([%S]*)$', rk },
+      { 'file:([%S]*)$', 'file' },
     }
 
     for _, check in ipairs(checks) do

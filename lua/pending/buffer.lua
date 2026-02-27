@@ -164,6 +164,10 @@ local function apply_extmarks(bufnr, line_meta)
       if m.due then
         table.insert(virt_parts, { m.due, due_hl })
       end
+      if m.file then
+        local display = m.file:match('([^/]+:%d+)$') or m.file
+        table.insert(virt_parts, { display, 'PendingFile' })
+      end
       if #virt_parts > 0 then
         for p = 1, #virt_parts - 1 do
           virt_parts[p][1] = virt_parts[p][1] .. '  '
@@ -199,6 +203,7 @@ local function setup_highlights()
   vim.api.nvim_set_hl(0, 'PendingPriority', { link = 'DiagnosticWarn', default = true })
   vim.api.nvim_set_hl(0, 'PendingRecur', { link = 'DiagnosticInfo', default = true })
   vim.api.nvim_set_hl(0, 'PendingFilter', { link = 'DiagnosticWarn', default = true })
+  vim.api.nvim_set_hl(0, 'PendingFile', { link = 'Directory', default = true })
 end
 
 local function snapshot_folds(bufnr)
