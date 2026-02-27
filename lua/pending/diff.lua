@@ -12,6 +12,7 @@ local store = require('pending.store')
 ---@field due? string
 ---@field rec? string
 ---@field rec_mode? string
+---@field file? string
 ---@field lnum integer
 
 ---@class pending.diff
@@ -57,6 +58,7 @@ function M.parse_buffer(lines)
           due = metadata.due,
           rec = metadata.rec,
           rec_mode = metadata.rec_mode,
+          file = metadata.file,
           lnum = i,
         })
       end
@@ -131,6 +133,19 @@ function M.apply(lines, hidden_ids)
         end
         if task.recur_mode ~= entry.rec_mode then
           task.recur_mode = entry.rec_mode
+          changed = true
+        end
+        local old_file = (task._extra and task._extra.file) or nil
+        if entry.file ~= old_file then
+          task._extra = task._extra or {}
+          if entry.file then
+            task._extra.file = entry.file
+          else
+            task._extra.file = nil
+            if next(task._extra) == nil then
+              task._extra = nil
+            end
+          end
           changed = true
         end
         if entry.status and task.status ~= entry.status then

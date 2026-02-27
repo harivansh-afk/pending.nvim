@@ -416,7 +416,7 @@ end
 
 ---@param text string
 ---@return string description
----@return { due?: string, cat?: string, rec?: string, rec_mode?: 'scheduled'|'completion' } metadata
+---@return { due?: string, cat?: string, rec?: string, rec_mode?: 'scheduled'|'completion', file?: string? } metadata
 function M.body(text)
   local tokens = {}
   for token in text:gmatch('%S+') do
@@ -481,7 +481,18 @@ function M.body(text)
             metadata.rec = raw_spec
             i = i - 1
           else
-            break
+            local file_path_val, file_line_val = token:match('^file:(.+):(%d+)$')
+            if file_path_val and file_line_val then
+              if metadata.file then
+                break
+              end
+              metadata.file = file_path_val .. ':' .. file_line_val
+              i = i - 1
+            elseif token:match('^file:') then
+              break
+            else
+              break
+            end
           end
         end
       end
@@ -499,7 +510,7 @@ end
 
 ---@param text string
 ---@return string description
----@return { due?: string, cat?: string, rec?: string, rec_mode?: 'scheduled'|'completion' } metadata
+---@return { due?: string, cat?: string, rec?: string, rec_mode?: 'scheduled'|'completion', file?: string? } metadata
 function M.command_add(text)
   local cat_prefix = text:match('^(%S.-):%s')
   if cat_prefix then

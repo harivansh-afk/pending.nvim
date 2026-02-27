@@ -22,6 +22,7 @@
 ---@field prev_header? string|false
 ---@field next_task? string|false
 ---@field prev_task? string|false
+---@field goto_file? string|false
 
 ---@class pending.Config
 ---@field data_path string
