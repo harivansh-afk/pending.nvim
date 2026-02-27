@@ -243,6 +243,13 @@ function M._setup_buf_mappings(bufnr)
     undo = function()
       M.undo_write()
     end,
+    filter = function()
+      vim.ui.input({ prompt = 'Filter: ' }, function(input)
+        if input then
+          M.filter(input)
+        end
+      end)
+    end,
     open_line = function()
       buffer.open_line(false)
     end,

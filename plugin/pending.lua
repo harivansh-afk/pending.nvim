@@ -258,6 +258,14 @@ vim.keymap.set('n', '<Plug>(pending-undo)', function()
   require('pending').undo_write()
 end)
 
+vim.keymap.set('n', '<Plug>(pending-filter)', function()
+  vim.ui.input({ prompt = 'Filter: ' }, function(input)
+    if input then
+      require('pending').filter(input)
+    end
+  end)
+end)
+
 vim.keymap.set('n', '<Plug>(pending-open-line)', function()
   require('pending.buffer').open_line(false)
 end)

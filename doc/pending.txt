@@ -244,6 +244,7 @@ Default buffer-local keys: ~
     `<CR>`        Toggle complete / uncomplete (`toggle`)
     `!`           Toggle the priority flag (`priority`)
     `D`           Prompt for a due date (`date`)
+    `F`           Prompt for filter predicates (`filter`)
     `<Tab>`       Switch between category / queue view (`view`)
     `U`           Undo the last `:w` save (`undo`)
     `o`           Insert a new task line below (`open_line`)
@@ -308,6 +309,10 @@ All motions support count: `3]]` jumps three headers forward. `]]` and
                                                         *<Plug>(pending-undo)*
 <Plug>(pending-undo)
     Undo the last `:w` save.
+
+                                                      *<Plug>(pending-filter)*
+<Plug>(pending-filter)
+    Prompt for filter predicates via |vim.ui.input|.
 
                                                    *<Plug>(pending-open-line)*
 <Plug>(pending-open-line)
@@ -385,7 +390,8 @@ Hidden tasks are preserved in the store and reappear when the filter is
 cleared. Filter state is session-local — it does not persist across Neovim
 restarts.
 
-Set a filter with |:Pending-filter| or by editing the `FILTER:` line: >vim
+Set a filter with |:Pending-filter|, the `F` buffer key, or by editing the
+`FILTER:` line: >vim
     :Pending filter cat:Work overdue
 <
 
@@ -567,6 +573,7 @@ loads: >lua
         priority = '!',
         date = 'D',
         undo = 'U',
+        filter = 'F',
         open_line = 'o',
         open_line_above = 'O',
         a_task = 'at',

@@ -21,6 +21,7 @@
 ---@field priority? string|false
 ---@field date? string|false
 ---@field undo? string|false
+---@field filter? string|false
 ---@field open_line? string|false
 ---@field open_line_above? string|false
 ---@field a_task? string|false
@@ -67,6 +68,7 @@ local defaults = {
     priority = '!',
     date = 'D',
     undo = 'U',
+    filter = 'F',
     open_line = 'o',
     open_line_above = 'O',
     a_task = 'at',
