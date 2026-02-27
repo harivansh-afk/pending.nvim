@@ -1,9 +1,11 @@
 local config = require('pending.config')
-local store = require('pending.store')
 local views = require('pending.views')
 
 ---@class pending.buffer
 local M = {}
+
+---@type pending.Store?
+local _store = nil
 
 ---@type integer?
 local task_bufnr = nil
@@ -39,6 +41,17 @@ end
 ---@return string?
 function M.current_view_name()
   return current_view
+end
+
+---@param s pending.Store?
+---@return nil
+function M.set_store(s)
+  _store = s
+end
+
+---@return pending.Store?
+function M.store()
+  return _store
 end
 
 ---@return string[]
@@ -281,7 +294,7 @@ function M.render(bufnr)
   current_view = current_view or config.get().default_view
   local view_label = current_view == 'priority' and 'queue' or current_view
   vim.api.nvim_buf_set_name(bufnr, 'pending://' .. view_label)
-  local all_tasks = store.active_tasks()
+  local all_tasks = _store and _store:active_tasks() or {}
   local tasks = {}
   for _, task in ipairs(all_tasks) do
     if not _hidden_ids[task.id] then
@@ -341,7 +354,9 @@ end
 ---@return integer bufnr
 function M.open()
   setup_highlights()
-  store.load()
+  if _store then
+    _store:load()
+  end
 
   if task_winid and vim.api.nvim_win_is_valid(task_winid) then
     vim.api.nvim_set_current_win(task_winid)

@@ -1,6 +1,5 @@
 local config = require('pending.config')
 local parse = require('pending.parse')
-local store = require('pending.store')
 
 ---@class pending.ParsedEntry
 ---@field type 'task'|'header'|'blank'
@@ -72,12 +71,13 @@ function M.parse_buffer(lines)
 end
 
 ---@param lines string[]
+---@param s pending.Store
 ---@param hidden_ids? table<integer, true>
 ---@return nil
-function M.apply(lines, hidden_ids)
+function M.apply(lines, s, hidden_ids)
   local parsed = M.parse_buffer(lines)
   local now = timestamp()
-  local data = store.data()
+  local data = s:data()
 
   local old_by_id = {}
   for _, task in ipairs(data.tasks) do
@@ -98,7 +98,7 @@ function M.apply(lines, hidden_ids)
 
     if entry.id and old_by_id[entry.id] then
       if seen_ids[entry.id] then
-        store.add({
+        s:add({
           description = entry.description,
           category = entry.category,
           priority = entry.priority,
@@ -166,7 +166,7 @@ function M.apply(lines, hidden_ids)
         end
       end
     else
-      store.add({
+      s:add({
         description = entry.description,
         category = entry.category,
         priority = entry.priority,
@@ -188,7 +188,7 @@ function M.apply(lines, hidden_ids)
     end
   end
 
-  store.save()
+  s:save()
 end
 
 return M

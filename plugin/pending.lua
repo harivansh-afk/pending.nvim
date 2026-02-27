@@ -100,9 +100,10 @@ local function complete_edit(arg_lead, cmd_line)
   local trailing_space = after_edit:match('%s$')
   if #parts == 0 or (#parts == 1 and not trailing_space) then
     local store = require('pending.store')
-    store.load()
+    local s = store.new(store.resolve_path())
+    s:load()
     local ids = {}
-    for _, task in ipairs(store.active_tasks()) do
+    for _, task in ipairs(s:active_tasks()) do
       table.insert(ids, tostring(task.id))
     end
     return filter_candidates(arg_lead, ids)
@@ -138,10 +139,11 @@ local function complete_edit(arg_lead, cmd_line)
   if cat_prefix then
     local after_colon = arg_lead:sub(#cat_prefix + 1)
     local store = require('pending.store')
-    store.load()
+    local s = store.new(store.resolve_path())
+    s:load()
     local seen = {}
     local cats = {}
-    for _, task in ipairs(store.active_tasks()) do
+    for _, task in ipairs(s:active_tasks()) do
       if task.category and not seen[task.category] then
         seen[task.category] = true
         table.insert(cats, task.category)
@@ -166,7 +168,7 @@ end, {
   bar = true,
   nargs = '*',
   complete = function(arg_lead, cmd_line)
-    local subcmds = { 'add', 'archive', 'due', 'edit', 'filter', 'sync', 'undo' }
+    local subcmds = { 'add', 'archive', 'due', 'edit', 'filter', 'init', 'sync', 'undo' }
     if not cmd_line:match('^Pending%s+%S') then
       return filter_candidates(arg_lead, subcmds)
     end
@@ -178,9 +180,10 @@ end, {
       end
       local candidates = { 'clear', 'overdue', 'today', 'priority' }
       local store = require('pending.store')
-      store.load()
+      local s = store.new(store.resolve_path())
+      s:load()
       local seen = {}
-      for _, task in ipairs(store.active_tasks()) do
+      for _, task in ipairs(s:active_tasks()) do
         if task.category and not seen[task.category] then
           seen[task.category] = true
           table.insert(candidates, 'cat:' .. task.category)

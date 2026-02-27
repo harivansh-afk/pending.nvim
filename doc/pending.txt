@@ -356,6 +356,13 @@ COMMANDS                                                    *pending-commands*
     Equivalent to the `U` buffer-local key (see |pending-mappings|). Up to 20
     levels of undo are persisted across sessions.
 
+                                                              *:Pending-init*
+:Pending init
+    Create a project-local `.pending.json` file in the current working
+    directory. After creation, `:Pending` will use this file instead of the
+    global store (see |pending-store-resolution|). Errors if `.pending.json`
+    already exists in the current directory.
+
                                                             *:PendingTab*
 :PendingTab
     Open the task buffer in a new tab.
@@ -614,9 +621,11 @@ All fields are optional. Unset fields use the defaults shown above.
                                                               *pending.Config*
 Fields: ~
     {data_path}          (string)
-                         Path to the JSON file where tasks are stored.
+                         Path to the global JSON file where tasks are stored.
                          Default: `stdpath('data') .. '/pending/tasks.json'`.
                          The directory is created automatically on first save.
+                         See |pending-store-resolution| for how the active
+                         store is chosen at runtime.
 
     {default_view}       ('category'|'priority', default: 'category')
                          The view to use when the buffer is opened for the
@@ -1061,9 +1070,30 @@ Checks performed: ~
   `health()` function if it exists (e.g. gcal checks for `curl` and `openssl`)
 
 ==============================================================================
+STORE RESOLUTION                                    *pending-store-resolution*
+
+When pending.nvim opens the task buffer it resolves which store file to use:
+
+1. Search upward from `vim.fn.getcwd()` for a file named `.pending.json`.
+2. If found, use that file as the active store (project-local store).
+3. If not found, fall back to `data_path` from |pending-config| (global
+   store).
+
+This means placing a `.pending.json` file in a project root makes that
+project use an isolated task list. Tasks in the project store are completely
+separate from tasks in the global store; there is no aggregation.
+
+To create a project-local store in the current directory: >vim
+    :Pending init
+<
+
+The `:checkhealth pending` report shows which store file is currently active.
+
+==============================================================================
 DATA FORMAT                                                    *pending-data*
 
-Tasks are stored as JSON at `data_path`. The file is safe to edit by hand and
+Tasks are stored as JSON at the active store path (see
+|pending-store-resolution|). The file is safe to edit by hand and
 is forward-compatible — unknown fields are preserved on every read/write cycle
 via the `_extra` table.
 

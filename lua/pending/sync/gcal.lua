@@ -1,5 +1,4 @@
 local config = require('pending.config')
-local store = require('pending.store')
 
 local M = {}
 
@@ -458,7 +457,7 @@ function M.sync()
     return
   end
 
-  local tasks = store.tasks()
+  local tasks = require('pending').store():tasks()
   local created, updated, deleted = 0, 0, 0
 
   for _, task in ipairs(tasks) do
@@ -504,7 +503,7 @@ function M.sync()
     end
   end
 
-  store.save()
+  require('pending').store():save()
   require('pending')._recompute_counts()
   vim.notify(
     string.format(
