@@ -304,3 +304,13 @@ end)
 vim.keymap.set('n', '<Plug>(pending-add-here)', function()
   require('pending').add_here()
 end)
+
+vim.keymap.set('n', '<Plug>(pending-tab)', function()
+  vim.cmd.tabnew()
+  require('pending').open()
+end)
+
+vim.api.nvim_create_user_command('PendingTab', function()
+  vim.cmd.tabnew()
+  require('pending').open()
+end, {})
