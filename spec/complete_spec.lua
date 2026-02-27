@@ -3,7 +3,6 @@ require('spec.helpers')
 local buffer = require('pending.buffer')
 local config = require('pending.config')
 local store = require('pending.store')
-local buffer = require('pending.buffer')
 
 describe('complete', function()
   local tmpdir

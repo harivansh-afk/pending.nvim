@@ -112,39 +112,14 @@ describe('sync', function()
     end)
   end)
 
-  describe('config migration', function()
-    it('migrates legacy gcal to sync.gcal', function()
-      config.reset()
-      vim.g.pending = {
-        data_path = tmpdir .. '/tasks.json',
-        gcal = { calendar = 'MyCalendar' },
-      }
-      local cfg = config.get()
-      assert.is_not_nil(cfg.sync)
-      assert.is_not_nil(cfg.sync.gcal)
-      assert.are.equal('MyCalendar', cfg.sync.gcal.calendar)
-    end)
-
-    it('does not overwrite explicit sync.gcal with legacy gcal', function()
-      config.reset()
-      vim.g.pending = {
-        data_path = tmpdir .. '/tasks.json',
-        gcal = { calendar = 'Legacy' },
-        sync = { gcal = { calendar = 'Explicit' } },
-      }
-      local cfg = config.get()
-      assert.are.equal('Explicit', cfg.sync.gcal.calendar)
-    end)
-
-    it('works with sync.gcal and no legacy gcal', function()
-      config.reset()
-      vim.g.pending = {
-        data_path = tmpdir .. '/tasks.json',
-        sync = { gcal = { calendar = 'NewStyle' } },
-      }
-      local cfg = config.get()
-      assert.are.equal('NewStyle', cfg.sync.gcal.calendar)
-    end)
+  it('works with sync.gcal config', function()
+    config.reset()
+    vim.g.pending = {
+      data_path = tmpdir .. '/tasks.json',
+      sync = { gcal = { calendar = 'NewStyle' } },
+    }
+    local cfg = config.get()
+    assert.are.equal('NewStyle', cfg.sync.gcal.calendar)
   end)
 
   describe('gcal module', function()
