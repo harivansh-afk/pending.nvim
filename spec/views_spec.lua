@@ -26,7 +26,7 @@ describe('views', function()
       s:add({ description = 'Task A', category = 'Work' })
       s:add({ description = 'Task B', category = 'Work' })
       local lines, meta = views.category_view(s:active_tasks())
-      assert.are.equal('## Work', lines[1])
+      assert.are.equal('# Work', lines[1])
       assert.are.equal('header', meta[1].type)
       assert.is_true(lines[2]:find('Task A') ~= nil)
       assert.is_true(lines[3]:find('Task B') ~= nil)
@@ -243,8 +243,8 @@ describe('views', function()
           end
         end
       end
-      assert.are.equal('## Work', first_header)
-      assert.are.equal('## Inbox', second_header)
+      assert.are.equal('# Work', first_header)
+      assert.are.equal('# Inbox', second_header)
     end)
 
     it('appends categories not in category_order after ordered ones', function()
@@ -259,8 +259,8 @@ describe('views', function()
           table.insert(headers, lines[i])
         end
       end
-      assert.are.equal('## Work', headers[1])
-      assert.are.equal('## Errands', headers[2])
+      assert.are.equal('# Work', headers[1])
+      assert.are.equal('# Errands', headers[2])
     end)
 
     it('preserves insertion order when category_order is empty', function()
@@ -273,8 +273,8 @@ describe('views', function()
           table.insert(headers, lines[i])
         end
       end
-      assert.are.equal('## Alpha', headers[1])
-      assert.are.equal('## Beta', headers[2])
+      assert.are.equal('# Alpha', headers[1])
+      assert.are.equal('# Beta', headers[2])
     end)
   end)
 

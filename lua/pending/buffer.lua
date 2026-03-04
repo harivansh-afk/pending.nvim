@@ -115,7 +115,7 @@ local function setup_syntax(bufnr)
     vim.cmd([[
       syntax clear
       syntax match taskId /^\/\d\+\// conceal
-      syntax match taskHeader /^## .*$/ contains=taskId
+      syntax match taskHeader /^# .*$/ contains=taskId
       syntax match taskCheckbox /\[!\]/ contained containedin=taskLine
       syntax match taskLine /^\/\d\+\/- \[.\] .*$/ contains=taskId,taskCheckbox
     ]])
@@ -205,9 +205,8 @@ local function apply_extmarks(bufnr, line_meta)
       else
         icon, icon_hl = icons.pending, 'Normal'
       end
-      local icon_padded = icon .. '  '
       vim.api.nvim_buf_set_extmark(bufnr, task_ns, row, bracket_col, {
-        virt_text = { { icon_padded, icon_hl } },
+        virt_text = { { '[' .. icon .. ']', icon_hl } },
         virt_text_pos = 'overlay',
         priority = 100,
       })
@@ -218,7 +217,7 @@ local function apply_extmarks(bufnr, line_meta)
         hl_group = 'PendingHeader',
       })
       vim.api.nvim_buf_set_extmark(bufnr, task_ns, row, 0, {
-        virt_text = { { icons.header .. '  ', 'PendingHeader' } },
+        virt_text = { { icons.category .. ' ', 'PendingHeader' } },
         virt_text_pos = 'overlay',
         priority = 100,
       })

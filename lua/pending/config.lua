@@ -2,7 +2,6 @@
 ---@field pending string
 ---@field done string
 ---@field priority string
----@field header string
 ---@field due string
 ---@field recur string
 ---@field category string
@@ -82,10 +81,9 @@ local defaults = {
   },
   sync = {},
   icons = {
-    pending = '-',
+    pending = ' ',
     done = 'x',
     priority = '!',
-    header = '>',
     due = '.',
     recur = '~',
     category = '#',
