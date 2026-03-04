@@ -59,8 +59,8 @@ function M.parse_buffer(lines)
           lnum = i,
         })
       end
-    elseif line:match('^## (.+)$') then
-      current_category = line:match('^## (.+)$')
+    elseif line:match('^# (.+)$') then
+      current_category = line:match('^# (.+)$')
       table.insert(result, { type = 'header', category = current_category, lnum = i })
     end
   end
