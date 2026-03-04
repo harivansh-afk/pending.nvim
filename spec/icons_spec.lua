@@ -15,23 +15,23 @@ describe('icons', function()
 
   it('has default icon values', function()
     local icons = config.get().icons
-    assert.equals('○', icons.pending)
-    assert.equals('✓', icons.done)
-    assert.equals('●', icons.priority)
-    assert.equals('▸', icons.header)
-    assert.equals('·', icons.due)
-    assert.equals('↺', icons.recur)
+    assert.equals('-', icons.pending)
+    assert.equals('x', icons.done)
+    assert.equals('!', icons.priority)
+    assert.equals('>', icons.header)
+    assert.equals('.', icons.due)
+    assert.equals('~', icons.recur)
     assert.equals('#', icons.category)
   end)
 
   it('allows overriding individual icons', function()
-    vim.g.pending = { icons = { pending = '-', done = 'x' } }
+    vim.g.pending = { icons = { pending = '○', done = '✓' } }
     config.reset()
     local icons = config.get().icons
-    assert.equals('-', icons.pending)
-    assert.equals('x', icons.done)
-    assert.equals('●', icons.priority)
-    assert.equals('▸', icons.header)
+    assert.equals('○', icons.pending)
+    assert.equals('✓', icons.done)
+    assert.equals('!', icons.priority)
+    assert.equals('>', icons.header)
   end)
 
   it('allows overriding all icons', function()
