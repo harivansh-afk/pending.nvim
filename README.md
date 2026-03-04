@@ -26,18 +26,18 @@ luarocks install pending.nvim
 
 ## Icons
 
-pending.nvim renders task status and metadata using configurable icon characters. The defaults use plain unicode (no nerd font required):
+pending.nvim renders task status and metadata using configurable icon characters. The defaults are ASCII-only (no unicode or nerd font required):
 
 ```lua
 vim.g.pending = {
   icons = {
-    pending = '○', done = '✓', priority = '●',
-    header = '▸', due = '·', recur = '↺', category = '#',
+    pending = '-', done = 'x', priority = '!',
+    header = '>', due = '.', recur = '~', category = '#',
   },
 }
 ```
 
-See `:help pending.Icons` for nerd font examples.
+See `:help pending.Icons` for unicode and nerd font examples.
 
 ## Acknowledgements
 

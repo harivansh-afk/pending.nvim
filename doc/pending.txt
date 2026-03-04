@@ -664,12 +664,12 @@ Fields: ~
 
     {icons}              (table)                          *pending.Icons*
                          Icon characters displayed in the buffer. Fields:
-                           {pending}   Uncompleted task icon. Default: '○'
-                           {done}      Completed task icon. Default: '✓'
-                           {priority}  Priority task icon. Default: '●'
-                           {header}    Category header prefix. Default: '▸'
-                           {due}       Due date prefix. Default: '·'
-                           {recur}     Recurrence prefix. Default: '↺'
+                           {pending}   Uncompleted task icon. Default: '-'
+                           {done}      Completed task icon. Default: 'x'
+                           {priority}  Priority task icon. Default: '!'
+                           {header}    Category header prefix. Default: '>'
+                           {due}       Due date prefix. Default: '.'
+                           {recur}     Recurrence prefix. Default: '~'
                            {category}  Category label prefix. Default: '#'
 
 ==============================================================================

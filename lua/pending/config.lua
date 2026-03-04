@@ -82,12 +82,12 @@ local defaults = {
   },
   sync = {},
   icons = {
-    pending = '○',
-    done = '✓',
-    priority = '●',
-    header = '▸',
-    due = '·',
-    recur = '↺',
+    pending = '-',
+    done = 'x',
+    priority = '!',
+    header = '>',
+    due = '.',
+    recur = '~',
     category = '#',
   },
 }

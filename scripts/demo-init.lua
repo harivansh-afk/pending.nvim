@@ -4,15 +4,6 @@ vim.fn.mkdir(tmpdir, 'p')
 
 vim.g.pending = {
   data_path = tmpdir .. '/tasks.json',
-  icons = {
-    pending = '○',
-    done = '✓',
-    priority = '●',
-    header = '▸',
-    due = '·',
-    recur = '↺',
-    category = '#',
-  },
 }
 
 local store = require('pending.store')
