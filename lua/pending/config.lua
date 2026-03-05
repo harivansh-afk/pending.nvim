@@ -10,8 +10,12 @@
 ---@field calendar? string
 ---@field credentials_path? string
 
+---@class pending.GtasksConfig
+---@field credentials_path? string
+
 ---@class pending.SyncConfig
 ---@field gcal? pending.GcalConfig
+---@field gtasks? pending.GtasksConfig
 
 ---@class pending.Keymaps
 ---@field close? string|false
