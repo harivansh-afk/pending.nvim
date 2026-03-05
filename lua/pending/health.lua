@@ -65,7 +65,7 @@ function M.check()
     for _, path in ipairs(sync_paths) do
       local name = vim.fn.fnamemodify(path, ':t:r')
       local bok, backend = pcall(require, 'pending.sync.' .. name)
-      if bok and type(backend.health) == 'function' then
+      if bok and backend.name and type(backend.health) == 'function' then
         vim.health.start('pending.nvim: sync/' .. name)
         backend.health()
       end
