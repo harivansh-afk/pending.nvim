@@ -1,5 +1,6 @@
 local buffer = require('pending.buffer')
 local config = require('pending.config')
+local log = require('pending.log')
 
 ---@class pending.textobj
 local M = {}
@@ -7,9 +8,7 @@ local M = {}
 ---@param ... any
 ---@return nil
 local function dbg(...)
-  if config.get().debug then
-    vim.notify('[pending.textobj] ' .. string.format(...), vim.log.levels.INFO)
-  end
+  log.debug(string.format(...))
 end
 
 ---@param lnum integer

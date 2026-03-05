@@ -121,17 +121,19 @@ function M.apply(lines, s, hidden_ids)
           task.priority = entry.priority
           changed = true
         end
-        if task.due ~= entry.due then
+        if entry.due ~= nil and task.due ~= entry.due then
           task.due = entry.due
           changed = true
         end
-        if task.recur ~= entry.rec then
-          task.recur = entry.rec
-          changed = true
-        end
-        if task.recur_mode ~= entry.rec_mode then
-          task.recur_mode = entry.rec_mode
-          changed = true
+        if entry.rec ~= nil then
+          if task.recur ~= entry.rec then
+            task.recur = entry.rec
+            changed = true
+          end
+          if task.recur_mode ~= entry.rec_mode then
+            task.recur_mode = entry.rec_mode
+            changed = true
+          end
         end
         if entry.status and task.status ~= entry.status then
           task.status = entry.status

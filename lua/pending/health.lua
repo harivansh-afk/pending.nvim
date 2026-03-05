@@ -10,7 +10,7 @@ function M.check()
     return
   end
 
-  local cfg = config.get()
+  config.get()
   vim.health.ok('Config loaded')
 
   local store_ok, store = pcall(require, 'pending.store')
@@ -21,9 +21,6 @@ function M.check()
 
   local resolved_path = store.resolve_path()
   vim.health.info('Store path: ' .. resolved_path)
-  if resolved_path ~= cfg.data_path then
-    vim.health.info('(project-local store; global path: ' .. cfg.data_path .. ')')
-  end
 
   if vim.fn.filereadable(resolved_path) == 1 then
     local s = store.new(resolved_path)

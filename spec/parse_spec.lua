@@ -415,4 +415,73 @@ describe('parse', function()
       assert.are.equal('2026-03-15', meta.due)
     end)
   end)
+
+  describe('input_date_formats', function()
+    before_each(function()
+      config.reset()
+    end)
+
+    after_each(function()
+      vim.g.pending = nil
+      config.reset()
+    end)
+
+    it('parses MM/DD/YYYY format', function()
+      vim.g.pending = { input_date_formats = { '%m/%d/%Y' } }
+      config.reset()
+      local result = parse.resolve_date('03/15/2026')
+      assert.are.equal('2026-03-15', result)
+    end)
+
+    it('parses DD-Mon-YYYY format', function()
+      vim.g.pending = { input_date_formats = { '%d-%b-%Y' } }
+      config.reset()
+      local result = parse.resolve_date('15-Mar-2026')
+      assert.are.equal('2026-03-15', result)
+    end)
+
+    it('parses month name case-insensitively', function()
+      vim.g.pending = { input_date_formats = { '%d-%b-%Y' } }
+      config.reset()
+      local result = parse.resolve_date('15-MARCH-2026')
+      assert.are.equal('2026-03-15', result)
+    end)
+
+    it('parses two-digit year', function()
+      vim.g.pending = { input_date_formats = { '%m/%d/%y' } }
+      config.reset()
+      local result = parse.resolve_date('03/15/26')
+      assert.are.equal('2026-03-15', result)
+    end)
+
+    it('infers year when format has no year field', function()
+      vim.g.pending = { input_date_formats = { '%m/%d' } }
+      config.reset()
+      local result = parse.resolve_date('12/31')
+      assert.is_not_nil(result)
+      assert.truthy(result:match('^%d%d%d%d%-12%-31$'))
+    end)
+
+    it('returns nil for non-matching input', function()
+      vim.g.pending = { input_date_formats = { '%m/%d/%Y' } }
+      config.reset()
+      local result = parse.resolve_date('not-a-date')
+      assert.is_nil(result)
+    end)
+
+    it('tries formats in order, returns first match', function()
+      vim.g.pending = { input_date_formats = { '%d/%m/%Y', '%m/%d/%Y' } }
+      config.reset()
+      local result = parse.resolve_date('01/03/2026')
+      assert.are.equal('2026-03-01', result)
+    end)
+
+    it('works with body() for inline due token', function()
+      vim.g.pending = { input_date_formats = { '%m/%d/%Y' } }
+      config.reset()
+      local desc, meta = parse.body('Pay rent due:03/15/2026')
+      assert.are.equal('Pay rent', desc)
+      assert.are.equal('2026-03-15', meta.due)
+    end)
+  end)
 end)
