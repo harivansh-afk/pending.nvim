@@ -1,4 +1,5 @@
 local config = require('pending.config')
+local log = require('pending.log')
 local oauth = require('pending.sync.oauth')
 
 local M = {}
@@ -148,7 +149,7 @@ function M.push()
 
     local calendars, cal_err = get_all_calendars(access_token)
     if cal_err or not calendars then
-      vim.notify('pending.nvim: ' .. (cal_err or 'failed to fetch calendars'), vim.log.levels.ERROR)
+      log.error(cal_err or 'failed to fetch calendars')
       return
     end
 
@@ -172,7 +173,7 @@ function M.push()
         local del_err =
           delete_event(access_token, cal_id --[[@as string]], event_id --[[@as string]])
         if del_err then
-          vim.notify('pending.nvim: gcal delete failed: ' .. del_err, vim.log.levels.WARN)
+          log.warn('gcal delete failed: ' .. del_err)
         else
           extra['_gcal_event_id'] = nil
           extra['_gcal_calendar_id'] = nil
@@ -189,21 +190,18 @@ function M.push()
         if event_id and cal_id then
           local upd_err = update_event(access_token, cal_id, event_id, task)
           if upd_err then
-            vim.notify('pending.nvim: gcal update failed: ' .. upd_err, vim.log.levels.WARN)
+            log.warn('gcal update failed: ' .. upd_err)
           else
             updated = updated + 1
           end
         else
           local lid, lid_err = find_or_create_calendar(access_token, cat, calendars)
           if lid_err or not lid then
-            vim.notify(
-              'pending.nvim: gcal calendar failed: ' .. (lid_err or 'unknown'),
-              vim.log.levels.WARN
-            )
+            log.warn('gcal calendar failed: ' .. (lid_err or 'unknown'))
           else
             local new_id, create_err = create_event(access_token, lid, task)
             if create_err then
-              vim.notify('pending.nvim: gcal create failed: ' .. create_err, vim.log.levels.WARN)
+              log.warn('gcal create failed: ' .. create_err)
             elseif new_id then
               if not task._extra then
                 task._extra = {}
@@ -224,14 +222,7 @@ function M.push()
     if buffer.bufnr() and vim.api.nvim_buf_is_valid(buffer.bufnr()) then
       buffer.render(buffer.bufnr())
     end
-    vim.notify(
-      string.format(
-        'pending.nvim: Google Calendar pushed — +%d ~%d -%d',
-        created,
-        updated,
-        deleted
-      )
-    )
+    log.info(string.format('Google Calendar pushed — +%d ~%d -%d', created, updated, deleted))
   end)
 end
 

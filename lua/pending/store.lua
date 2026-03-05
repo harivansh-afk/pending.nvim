@@ -384,14 +384,6 @@ end
 
 ---@return string
 function M.resolve_path()
-  local results = vim.fs.find('.pending.json', {
-    upward = true,
-    path = vim.fn.getcwd(),
-    type = 'file',
-  })
-  if results and #results > 0 then
-    return results[1]
-  end
   return config.get().data_path
 end
 

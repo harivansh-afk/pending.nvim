@@ -1,4 +1,5 @@
 local config = require('pending.config')
+local log = require('pending.log')
 
 local TOKEN_URL = 'https://oauth2.googleapis.com/token'
 local AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth'
@@ -247,7 +248,7 @@ function OAuthClient:get_access_token()
   if now - obtained > expires - 60 then
     tokens = self:refresh_access_token(creds, tokens)
     if not tokens then
-      vim.notify('pending.nvim: Failed to refresh access token.', vim.log.levels.ERROR)
+      log.error('Failed to refresh access token.')
       return nil
     end
   end
@@ -289,7 +290,7 @@ function OAuthClient:auth()
     .. '&code_challenge_method=S256'
 
   vim.ui.open(auth_url)
-  vim.notify('pending.nvim: Opening browser for Google authorization...')
+  log.info('Opening browser for Google authorization...')
 
   local server = vim.uv.new_tcp()
   local server_closed = false
@@ -337,7 +338,7 @@ function OAuthClient:auth()
   vim.defer_fn(function()
     if not server_closed then
       close_server()
-      vim.notify('pending.nvim: OAuth callback timed out (120s).', vim.log.levels.WARN)
+      log.warn('OAuth callback timed out (120s).')
     end
   end, 120000)
 end
@@ -373,19 +374,19 @@ function OAuthClient:_exchange_code(creds, code, code_verifier, port)
   }, { text = true })
 
   if result.code ~= 0 then
-    vim.notify('pending.nvim: Token exchange failed.', vim.log.levels.ERROR)
+    log.error('Token exchange failed.')
     return
   end
 
   local ok, decoded = pcall(vim.json.decode, result.stdout or '')
   if not ok or not decoded.access_token then
-    vim.notify('pending.nvim: Invalid token response.', vim.log.levels.ERROR)
+    log.error('Invalid token response.')
     return
   end
 
   decoded.obtained_at = os.time()
   self:save_tokens(decoded)
-  vim.notify('pending.nvim: ' .. self.name .. ' authorized successfully.')
+  log.info(self.name .. ' authorized successfully.')
 end
 
 ---@param opts { name: string, scope: string, port: integer, config_key: string }

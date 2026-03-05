@@ -504,6 +504,11 @@ token, the `D` prompt, and `:Pending add`.
     `soy` / `eoy`       January 1 / December 31 of current year
     `later` / `someday`  Sentinel date (default: `9999-12-30`)
 
+Custom formats: ~                                     *pending-dates-custom*
+Additional input formats can be configured via `input_date_formats` in
+|pending-config|. They are tried in order after all built-in keywords fail.
+See |pending-input-formats| for supported specifiers and examples.
+
 Time suffix: ~                                             *pending-dates-time*
 Any named date or absolute date accepts an `@` time suffix. Supported
 formats: `HH:MM` (24h), `H:MM`, bare hour (`9`, `14`), and am/pm
@@ -636,6 +641,23 @@ Fields: ~
                          virtual text in the buffer. Examples: `'%Y-%m-%d'`
                          for ISO dates, `'%d %b'` for day-first.
 
+    {input_date_formats} (string[], default: {})         *pending-input-formats*
+                         List of strftime-like format strings tried in order
+                         when parsing a `due:` token that does not match the
+                         built-in keywords or ISO `YYYY-MM-DD` format.
+                         Specifiers supported: `%Y` (4-digit year), `%y`
+                         (2-digit year, 00–69 → 2000s, 70–99 → 1900s), `%m`
+                         (numeric month), `%d` / `%e` (day), `%b` / `%B`
+                         (abbreviated or full month name, case-insensitive).
+                         When no year specifier is present the current year is
+                         used, advancing to next year if the date has already
+                         passed. Examples: >lua
+                             input_date_formats = {
+                               '%m/%d/%Y',   -- 03/15/2026
+                               '%d-%b-%Y',   -- 15-Mar-2026
+                               '%m/%d',      -- 03/15 (year inferred)
+                             }
+<
     {date_syntax}        (string, default: 'due')
                          The token name for inline due-date metadata. Change
                          this to use a different keyword, for example `'by'`

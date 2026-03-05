@@ -47,6 +47,7 @@
 ---@field date_syntax string
 ---@field recur_syntax string
 ---@field someday_date string
+---@field input_date_formats? string[]
 ---@field category_order? string[]
 ---@field drawer_height? integer
 ---@field debug? boolean

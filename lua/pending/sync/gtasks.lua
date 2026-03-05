@@ -1,4 +1,5 @@
 local config = require('pending.config')
+local log = require('pending.log')
 local oauth = require('pending.sync.oauth')
 
 local M = {}
@@ -248,7 +249,7 @@ local function push_pass(access_token, tasklists, s, now_ts, by_gtasks_id)
     if task.status == 'deleted' and gtid and list_id then
       local err = delete_gtask(access_token, list_id, gtid)
       if err then
-        vim.notify('pending.nvim: gtasks delete failed: ' .. err, vim.log.levels.WARN)
+        log.warn('gtasks delete failed: ' .. err)
       else
         if not task._extra then
           task._extra = {}
@@ -265,7 +266,7 @@ local function push_pass(access_token, tasklists, s, now_ts, by_gtasks_id)
       if gtid and list_id then
         local err = update_gtask(access_token, list_id, gtid, task_to_gtask(task))
         if err then
-          vim.notify('pending.nvim: gtasks update failed: ' .. err, vim.log.levels.WARN)
+          log.warn('gtasks update failed: ' .. err)
         else
           updated = updated + 1
         end
@@ -275,7 +276,7 @@ local function push_pass(access_token, tasklists, s, now_ts, by_gtasks_id)
         if not err and lid then
           local new_id, create_err = create_gtask(access_token, lid, task_to_gtask(task))
           if create_err then
-            vim.notify('pending.nvim: gtasks create failed: ' .. create_err, vim.log.levels.WARN)
+            log.warn('gtasks create failed: ' .. create_err)
           elseif new_id then
             if not task._extra then
               task._extra = {}
@@ -305,10 +306,7 @@ local function pull_pass(access_token, tasklists, s, now_ts, by_gtasks_id)
   for list_name, list_id in pairs(tasklists) do
     local items, err = list_gtasks(access_token, list_id)
     if err then
-      vim.notify(
-        'pending.nvim: error fetching list ' .. list_name .. ': ' .. err,
-        vim.log.levels.WARN
-      )
+      log.warn('error fetching list ' .. list_name .. ': ' .. err)
     else
       for _, gtask in ipairs(items or {}) do
         local local_task = by_gtasks_id[gtask.id]
@@ -350,7 +348,7 @@ local function sync_setup()
   end
   local tasklists, tl_err = get_all_tasklists(access_token)
   if tl_err or not tasklists then
-    vim.notify('pending.nvim: ' .. (tl_err or 'failed to fetch task lists'), vim.log.levels.ERROR)
+    log.error(tl_err or 'failed to fetch task lists')
     return nil
   end
   local s = require('pending').store()
@@ -379,9 +377,7 @@ function M.push()
     if buffer.bufnr() and vim.api.nvim_buf_is_valid(buffer.bufnr()) then
       buffer.render(buffer.bufnr())
     end
-    vim.notify(
-      string.format('pending.nvim: Google Tasks pushed — +%d ~%d -%d', created, updated, deleted)
-    )
+    log.info(string.format('Google Tasks pushed — +%d ~%d -%d', created, updated, deleted))
   end)
 end
 
@@ -402,7 +398,7 @@ function M.pull()
     if buffer.bufnr() and vim.api.nvim_buf_is_valid(buffer.bufnr()) then
       buffer.render(buffer.bufnr())
     end
-    vim.notify(string.format('pending.nvim: Google Tasks pulled — +%d ~%d', created, updated))
+    log.info(string.format('Google Tasks pulled — +%d ~%d', created, updated))
   end)
 end
 
@@ -425,9 +421,9 @@ function M.sync()
     if buffer.bufnr() and vim.api.nvim_buf_is_valid(buffer.bufnr()) then
       buffer.render(buffer.bufnr())
     end
-    vim.notify(
+    log.info(
       string.format(
-        'pending.nvim: Google Tasks synced — push: +%d ~%d -%d, pull: +%d ~%d',
+        'Google Tasks synced — push: +%d ~%d -%d, pull: +%d ~%d',
         pushed_create,
         pushed_update,
         pushed_delete,
