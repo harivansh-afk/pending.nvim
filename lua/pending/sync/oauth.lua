@@ -236,11 +236,7 @@ function OAuthClient:get_access_token()
   local creds = self:resolve_credentials()
   local tokens = self:load_tokens()
   if not tokens or not tokens.refresh_token then
-    self:auth()
-    tokens = self:load_tokens()
-    if not tokens then
-      return nil
-    end
+    return nil
   end
   local now = os.time()
   local obtained = tokens.obtained_at or 0
@@ -255,8 +251,9 @@ function OAuthClient:get_access_token()
   return tokens.access_token
 end
 
+---@param on_complete? fun(): nil
 ---@return nil
-function OAuthClient:auth()
+function OAuthClient:auth(on_complete)
   local creds = self:resolve_credentials()
   local port = self.port
 
@@ -329,7 +326,7 @@ function OAuthClient:auth()
       close_server()
       if code then
         vim.schedule(function()
-          self:_exchange_code(creds, code, code_verifier, port)
+          self:_exchange_code(creds, code, code_verifier, port, on_complete)
         end)
       end
     end)
@@ -347,8 +344,9 @@ end
 ---@param code string
 ---@param code_verifier string
 ---@param port integer
+---@param on_complete? fun(): nil
 ---@return nil
-function OAuthClient:_exchange_code(creds, code, code_verifier, port)
+function OAuthClient:_exchange_code(creds, code, code_verifier, port, on_complete)
   local body = 'client_id='
     .. M.url_encode(creds.client_id)
     .. '&client_secret='
@@ -387,6 +385,9 @@ function OAuthClient:_exchange_code(creds, code, code_verifier, port)
   decoded.obtained_at = os.time()
   self:save_tokens(decoded)
   log.info(self.name .. ' authorized successfully.')
+  if on_complete then
+    on_complete()
+  end
 end
 
 ---@param opts { name: string, scope: string, port: integer, config_key: string }
