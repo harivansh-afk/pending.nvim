@@ -146,6 +146,8 @@ local function with_token(callback)
           local fresh = client:get_access_token()
           if fresh then
             callback(fresh)
+          else
+            log.error(client.name .. ': authorization failed or was cancelled')
           end
         end)
       end)

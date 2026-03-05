@@ -252,7 +252,7 @@ function OAuthClient:get_access_token()
   if now - obtained > expires - 60 then
     tokens = self:refresh_access_token(creds, tokens)
     if not tokens then
-      log.error('Failed to refresh access token.')
+      log.error(self.name .. ': token refresh failed — re-authenticating...')
       return nil
     end
   end
@@ -349,6 +349,10 @@ end
 ---@return nil
 function OAuthClient:auth(on_complete)
   local creds = self:resolve_credentials()
+  if creds.client_id == BUNDLED_CLIENT_ID then
+    log.error(self.name .. ': no credentials configured — run :Pending ' .. self.name .. ' setup')
+    return
+  end
   local port = self.port
 
   local verifier_chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~'
