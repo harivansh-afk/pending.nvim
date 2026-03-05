@@ -155,6 +155,10 @@ local function with_token(callback)
   end)
 end
 
+function M.setup()
+  client:setup()
+end
+
 function M.auth()
   client:auth()
 end

@@ -1,6 +1,8 @@
 # pending.nvim
 
-Edit tasks like text. `:w` saves them.
+Edit tasks like text. Inspired by
+[oil.nvim](https://github.com/stevearc/oil.nvim),
+[vim-fugitive](https://github.com/tpope/vim-fugitive)
 
 ![demo](assets/demo.gif)
 
@@ -23,21 +25,6 @@ luarocks install pending.nvim
 ```vim
 :help pending.nvim
 ```
-
-## Icons
-
-All display characters are configurable. Defaults produce markdown-style checkboxes (`[ ]`, `[x]`, `[!]`):
-
-```lua
-vim.g.pending = {
-  icons = {
-    pending = ' ', done = 'x', priority = '!',
-    due = '.', recur = '~', category = '#',
-  },
-}
-```
-
-See `:help pending.Icons` for nerd font examples.
 
 ## Acknowledgements
 
