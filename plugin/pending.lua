@@ -181,7 +181,7 @@ end, {
       for word in after_filter:gmatch('%S+') do
         used[word] = true
       end
-      local candidates = { 'clear', 'overdue', 'today', 'priority' }
+      local candidates = { 'clear', 'overdue', 'today', 'priority', 'done', 'pending' }
       local store = require('pending.store')
       local s = store.new(store.resolve_path())
       s:load()

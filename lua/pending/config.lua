@@ -7,7 +7,6 @@
 ---@field category string
 
 ---@class pending.GcalConfig
----@field calendar? string
 ---@field credentials_path? string
 ---@field client_id? string
 ---@field client_secret? string

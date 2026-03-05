@@ -25,13 +25,6 @@ function M.check()
     vim.health.info('(project-local store; global path: ' .. cfg.data_path .. ')')
   end
 
-  local data_dir = vim.fn.fnamemodify(resolved_path, ':h')
-  if vim.fn.isdirectory(data_dir) == 1 then
-    vim.health.ok('Data directory exists: ' .. data_dir)
-  else
-    vim.health.warn('Data directory does not exist yet: ' .. data_dir)
-  end
-
   if vim.fn.filereadable(resolved_path) == 1 then
     local s = store.new(resolved_path)
     local load_ok, err = pcall(function()
@@ -54,8 +47,6 @@ function M.check()
     else
       vim.health.error('Failed to load data file: ' .. tostring(err))
     end
-  else
-    vim.health.info('No data file yet (will be created on first save)')
   end
 
   local sync_paths = vim.fn.globpath(vim.o.runtimepath, 'lua/pending/sync/*.lua', false, true)

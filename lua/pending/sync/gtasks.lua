@@ -247,7 +247,9 @@ local function push_pass(access_token, tasklists, s, now_ts, by_gtasks_id)
 
     if task.status == 'deleted' and gtid and list_id then
       local err = delete_gtask(access_token, list_id, gtid)
-      if not err then
+      if err then
+        vim.notify('pending.nvim: gtasks delete failed: ' .. err, vim.log.levels.WARN)
+      else
         if not task._extra then
           task._extra = {}
         end
@@ -262,7 +264,9 @@ local function push_pass(access_token, tasklists, s, now_ts, by_gtasks_id)
     elseif task.status ~= 'deleted' then
       if gtid and list_id then
         local err = update_gtask(access_token, list_id, gtid, task_to_gtask(task))
-        if not err then
+        if err then
+          vim.notify('pending.nvim: gtasks update failed: ' .. err, vim.log.levels.WARN)
+        else
           updated = updated + 1
         end
       elseif task.status == 'pending' then
@@ -270,7 +274,9 @@ local function push_pass(access_token, tasklists, s, now_ts, by_gtasks_id)
         local lid, err = find_or_create_tasklist(access_token, cat, tasklists)
         if not err and lid then
           local new_id, create_err = create_gtask(access_token, lid, task_to_gtask(task))
-          if not create_err and new_id then
+          if create_err then
+            vim.notify('pending.nvim: gtasks create failed: ' .. create_err, vim.log.levels.WARN)
+          elseif new_id then
             if not task._extra then
               task._extra = {}
             end
@@ -357,61 +363,79 @@ function M.auth()
 end
 
 function M.push()
-  local access_token, tasklists, s, now_ts = sync_setup()
-  if not access_token then
-    return
-  end
-  ---@cast tasklists table<string, string>
-  ---@cast s pending.Store
-  ---@cast now_ts string
-  local by_gtasks_id = build_id_index(s)
-  local created, updated, deleted = push_pass(access_token, tasklists, s, now_ts, by_gtasks_id)
-  s:save()
-  require('pending')._recompute_counts()
-  vim.notify(
-    string.format('pending.nvim: Google Tasks pushed — +%d ~%d -%d', created, updated, deleted)
-  )
+  oauth.async(function()
+    local access_token, tasklists, s, now_ts = sync_setup()
+    if not access_token then
+      return
+    end
+    ---@cast tasklists table<string, string>
+    ---@cast s pending.Store
+    ---@cast now_ts string
+    local by_gtasks_id = build_id_index(s)
+    local created, updated, deleted = push_pass(access_token, tasklists, s, now_ts, by_gtasks_id)
+    s:save()
+    require('pending')._recompute_counts()
+    local buffer = require('pending.buffer')
+    if buffer.bufnr() and vim.api.nvim_buf_is_valid(buffer.bufnr()) then
+      buffer.render(buffer.bufnr())
+    end
+    vim.notify(
+      string.format('pending.nvim: Google Tasks pushed — +%d ~%d -%d', created, updated, deleted)
+    )
+  end)
 end
 
 function M.pull()
-  local access_token, tasklists, s, now_ts = sync_setup()
-  if not access_token then
-    return
-  end
-  ---@cast tasklists table<string, string>
-  ---@cast s pending.Store
-  ---@cast now_ts string
-  local by_gtasks_id = build_id_index(s)
-  local created, updated = pull_pass(access_token, tasklists, s, now_ts, by_gtasks_id)
-  s:save()
-  require('pending')._recompute_counts()
-  vim.notify(string.format('pending.nvim: Google Tasks pulled — +%d ~%d', created, updated))
+  oauth.async(function()
+    local access_token, tasklists, s, now_ts = sync_setup()
+    if not access_token then
+      return
+    end
+    ---@cast tasklists table<string, string>
+    ---@cast s pending.Store
+    ---@cast now_ts string
+    local by_gtasks_id = build_id_index(s)
+    local created, updated = pull_pass(access_token, tasklists, s, now_ts, by_gtasks_id)
+    s:save()
+    require('pending')._recompute_counts()
+    local buffer = require('pending.buffer')
+    if buffer.bufnr() and vim.api.nvim_buf_is_valid(buffer.bufnr()) then
+      buffer.render(buffer.bufnr())
+    end
+    vim.notify(string.format('pending.nvim: Google Tasks pulled — +%d ~%d', created, updated))
+  end)
 end
 
 function M.sync()
-  local access_token, tasklists, s, now_ts = sync_setup()
-  if not access_token then
-    return
-  end
-  ---@cast tasklists table<string, string>
-  ---@cast s pending.Store
-  ---@cast now_ts string
-  local by_gtasks_id = build_id_index(s)
-  local pushed_create, pushed_update, pushed_delete =
-    push_pass(access_token, tasklists, s, now_ts, by_gtasks_id)
-  local pulled_create, pulled_update = pull_pass(access_token, tasklists, s, now_ts, by_gtasks_id)
-  s:save()
-  require('pending')._recompute_counts()
-  vim.notify(
-    string.format(
-      'pending.nvim: Google Tasks synced — push: +%d ~%d -%d, pull: +%d ~%d',
-      pushed_create,
-      pushed_update,
-      pushed_delete,
-      pulled_create,
-      pulled_update
+  oauth.async(function()
+    local access_token, tasklists, s, now_ts = sync_setup()
+    if not access_token then
+      return
+    end
+    ---@cast tasklists table<string, string>
+    ---@cast s pending.Store
+    ---@cast now_ts string
+    local by_gtasks_id = build_id_index(s)
+    local pushed_create, pushed_update, pushed_delete =
+      push_pass(access_token, tasklists, s, now_ts, by_gtasks_id)
+    local pulled_create, pulled_update = pull_pass(access_token, tasklists, s, now_ts, by_gtasks_id)
+    s:save()
+    require('pending')._recompute_counts()
+    local buffer = require('pending.buffer')
+    if buffer.bufnr() and vim.api.nvim_buf_is_valid(buffer.bufnr()) then
+      buffer.render(buffer.bufnr())
+    end
+    vim.notify(
+      string.format(
+        'pending.nvim: Google Tasks synced — push: +%d ~%d -%d, pull: +%d ~%d',
+        pushed_create,
+        pushed_update,
+        pushed_delete,
+        pulled_create,
+        pulled_update
+      )
     )
-  )
+  end)
 end
 
 M._due_to_rfc3339 = due_to_rfc3339
