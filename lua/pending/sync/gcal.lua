@@ -136,17 +136,31 @@ local function delete_event(access_token, calendar_id, event_id)
   return err
 end
 
+---@param callback fun(access_token: string): nil
+local function with_token(callback)
+  oauth.async(function()
+    local token = client:get_access_token()
+    if not token then
+      client:auth(function()
+        oauth.async(function()
+          local fresh = client:get_access_token()
+          if fresh then
+            callback(fresh)
+          end
+        end)
+      end)
+      return
+    end
+    callback(token)
+  end)
+end
+
 function M.auth()
   client:auth()
 end
 
 function M.push()
-  oauth.async(function()
-    local access_token = client:get_access_token()
-    if not access_token then
-      return
-    end
-
+  with_token(function(access_token)
     local calendars, cal_err = get_all_calendars(access_token)
     if cal_err or not calendars then
       log.error(cal_err or 'failed to fetch calendars')
