@@ -350,7 +350,7 @@ end
 function OAuthClient:auth(on_complete)
   local creds = self:resolve_credentials()
   if creds.client_id == BUNDLED_CLIENT_ID then
-    log.error(self.name .. ': no credentials configured — run :Pending ' .. self.name .. ' setup')
+    log.error(self.name .. ': no credentials configured — run :Pending auth')
     return
   end
   local port = self.port
