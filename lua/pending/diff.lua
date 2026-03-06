@@ -33,14 +33,14 @@ function M.parse_buffer(lines)
 
   for i = start, #lines do
     local line = lines[i]
-    local id, body = line:match('^/(%d+)/(- %[.%] .*)$')
+    local id, body = line:match('^/(%d+)/(- %[.?%] .*)$')
     if not id then
-      body = line:match('^(- %[.%] .*)$')
+      body = line:match('^(- %[.?%] .*)$')
     end
     if line == '' then
       table.insert(result, { type = 'blank', lnum = i })
     elseif id or body then
-      local stripped = body:match('^- %[.%] (.*)$') or body
+      local stripped = body:match('^- %[.?%] (.*)$') or body
       local state_char = body:match('^- %[(.-)%]') or ' '
       local priority = state_char == '!' and 1 or 0
       local status = state_char == 'x' and 'done' or 'pending'
