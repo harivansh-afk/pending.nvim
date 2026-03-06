@@ -7,16 +7,19 @@
 ---@field category string
 
 ---@class pending.GcalConfig
+---@field remote_delete? boolean
 ---@field credentials_path? string
 ---@field client_id? string
 ---@field client_secret? string
 
 ---@class pending.GtasksConfig
+---@field remote_delete? boolean
 ---@field credentials_path? string
 ---@field client_id? string
 ---@field client_secret? string
 
 ---@class pending.SyncConfig
+---@field remote_delete? boolean
 ---@field gcal? pending.GcalConfig
 ---@field gtasks? pending.GtasksConfig
 

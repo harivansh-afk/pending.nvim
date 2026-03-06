@@ -172,6 +172,29 @@ local function parse_notes(notes)
   return priority, recur, recur_mode
 end
 
+---@return boolean
+local function allow_remote_delete()
+  local cfg = config.get()
+  local sync = cfg.sync or {}
+  local per = (sync.gtasks or {}) --[[@as pending.GtasksConfig]]
+  if per.remote_delete ~= nil then
+    return per.remote_delete == true
+  end
+  return sync.remote_delete == true
+end
+
+---@param task pending.Task
+---@param now_ts string
+local function unlink_remote(task, now_ts)
+  task._extra['_gtasks_task_id'] = nil
+  task._extra['_gtasks_list_id'] = nil
+  task._extra['_gtasks_synced_at'] = nil
+  if next(task._extra) == nil then
+    task._extra = nil
+  end
+  task.modified = now_ts
+end
+
 ---@param task pending.Task
 ---@return table
 local function task_to_gtask(task)
@@ -240,21 +263,20 @@ local function push_pass(access_token, tasklists, s, now_ts, by_gtasks_id)
     local list_id = extra['_gtasks_list_id'] --[[@as string?]]
 
     if task.status == 'deleted' and gtid and list_id then
-      local err = delete_gtask(access_token, list_id, gtid)
-      if err then
-        log.warn('gtasks delete failed: ' .. err)
-        failed = failed + 1
+      if allow_remote_delete() then
+        local err = delete_gtask(access_token, list_id, gtid)
+        if err then
+          log.warn('gtasks delete failed: ' .. err)
+          failed = failed + 1
+        else
+          unlink_remote(task, now_ts)
+          deleted = deleted + 1
+        end
       else
-        if not task._extra then
-          task._extra = {}
-        end
-        task._extra['_gtasks_task_id'] = nil
-        task._extra['_gtasks_list_id'] = nil
-        task._extra['_gtasks_synced_at'] = nil
-        if next(task._extra) == nil then
-          task._extra = nil
-        end
-        task.modified = now_ts
+        log.debug(
+          'gtasks: remote delete skipped (remote_delete disabled) — unlinked task #' .. task.id
+        )
+        unlink_remote(task, now_ts)
         deleted = deleted + 1
       end
     elseif task.status ~= 'deleted' then
