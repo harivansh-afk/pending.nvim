@@ -156,6 +156,7 @@ function M.category_view(tasks)
         raw_due = task.due,
         status = task.status,
         category = cat,
+        priority = task.priority,
         overdue = task.status == 'pending' and task.due ~= nil and parse.is_overdue(task.due)
           or nil,
         recur = task.recur,
@@ -207,6 +208,7 @@ function M.priority_view(tasks)
       raw_due = task.due,
       status = task.status,
       category = task.category,
+      priority = task.priority,
       overdue = task.status == 'pending' and task.due ~= nil and parse.is_overdue(task.due) or nil,
       show_category = true,
       recur = task.recur,
