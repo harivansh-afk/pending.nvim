@@ -33,7 +33,7 @@ describe('sync', function()
       end
       pending.command('notreal')
       vim.notify = orig
-      assert.are.equal('[pending.nvim]: Unknown Pending subcommand: notreal', msg)
+      assert.are.equal('[pending.nvim]: Unknown subcommand: notreal', msg)
     end)
 
     it('errors on unknown action for valid backend', function()
@@ -46,7 +46,7 @@ describe('sync', function()
       end
       pending.command('gcal notreal')
       vim.notify = orig
-      assert.are.equal("[pending.nvim]: gcal backend has no 'notreal' action", msg)
+      assert.are.equal("[pending.nvim]: gcal: No 'notreal' action.", msg)
     end)
 
     it('lists actions when action is omitted', function()
