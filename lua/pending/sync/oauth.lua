@@ -25,6 +25,8 @@ local BUNDLED_CLIENT_SECRET = 'PLACEHOLDER'
 local OAuthClient = {}
 OAuthClient.__index = OAuthClient
 
+local _active_close = nil
+
 ---@class pending.oauth
 local M = {}
 
@@ -348,6 +350,11 @@ end
 ---@param on_complete? fun(): nil
 ---@return nil
 function OAuthClient:auth(on_complete)
+  if _active_close then
+    _active_close()
+    _active_close = nil
+  end
+
   local creds = self:resolve_credentials()
   if creds.client_id == BUNDLED_CLIENT_ID then
     log.error(self.name .. ': no credentials configured — run :Pending auth')
@@ -379,13 +386,10 @@ function OAuthClient:auth(on_complete)
     .. '&scope='
     .. M.url_encode(self.scope)
     .. '&access_type=offline'
-    .. '&prompt=consent'
+    .. '&prompt=select_account%20consent'
     .. '&code_challenge='
     .. M.url_encode(code_challenge)
     .. '&code_challenge_method=S256'
-
-  vim.ui.open(auth_url)
-  log.info('Opening browser for Google authorization...')
 
   local server = vim.uv.new_tcp()
   local server_closed = false
@@ -394,10 +398,20 @@ function OAuthClient:auth(on_complete)
       return
     end
     server_closed = true
+    if _active_close == close_server then
+      _active_close = nil
+    end
     server:close()
   end
+  _active_close = close_server
 
-  server:bind('127.0.0.1', port)
+  local bind_ok, bind_err = pcall(server.bind, server, '127.0.0.1', port)
+  if not bind_ok or bind_err == nil then
+    close_server()
+    log.error(self.name .. ': port ' .. port .. ' already in use — try again in a moment')
+    return
+  end
+
   server:listen(1, function(err)
     if err then
       return
@@ -429,6 +443,9 @@ function OAuthClient:auth(on_complete)
       end
     end)
   end)
+
+  vim.ui.open(auth_url)
+  log.info('Opening browser for Google authorization...')
 
   vim.defer_fn(function()
     if not server_closed then
@@ -470,14 +487,14 @@ function OAuthClient:_exchange_code(creds, code, code_verifier, port, on_complet
   }, { text = true })
 
   if result.code ~= 0 then
-    self:_wipe()
+    self:clear_tokens()
     log.error('Token exchange failed.')
     return
   end
 
   local ok, decoded = pcall(vim.json.decode, result.stdout or '')
   if not ok or not decoded.access_token then
-    self:_wipe()
+    self:clear_tokens()
     log.error('Invalid token response.')
     return
   end
@@ -498,6 +515,10 @@ end
 
 ---@return nil
 function OAuthClient:clear_tokens()
+  if _active_close then
+    _active_close()
+    _active_close = nil
+  end
   os.remove(self:token_path())
 end
 
