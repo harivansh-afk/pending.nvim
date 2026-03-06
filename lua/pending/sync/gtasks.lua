@@ -7,14 +7,6 @@ local M = {}
 M.name = 'gtasks'
 
 local BASE_URL = 'https://tasks.googleapis.com/tasks/v1'
-local SCOPE = 'https://www.googleapis.com/auth/tasks'
-
-local client = oauth.new({
-  name = 'gtasks',
-  scope = SCOPE,
-  port = 18393,
-  config_key = 'gtasks',
-})
 
 ---@param access_token string
 ---@return table<string, string>? name_to_id
@@ -355,15 +347,15 @@ end
 ---@param callback fun(access_token: string): nil
 local function with_token(callback)
   oauth.async(function()
-    local token = client:get_access_token()
+    local token = oauth.google_client:get_access_token()
     if not token then
-      client:auth(function()
+      oauth.google_client:auth(function()
         oauth.async(function()
-          local fresh = client:get_access_token()
+          local fresh = oauth.google_client:get_access_token()
           if fresh then
             callback(fresh)
           else
-            log.error(client.name .. ': authorization failed or was cancelled')
+            log.error(oauth.google_client.name .. ': authorization failed or was cancelled')
           end
         end)
       end)
@@ -371,14 +363,6 @@ local function with_token(callback)
     end
     callback(token)
   end)
-end
-
-function M.setup()
-  client:setup()
-end
-
-function M.auth()
-  client:auth()
 end
 
 function M.push()
@@ -462,11 +446,11 @@ M._gtask_to_fields = gtask_to_fields
 ---@return nil
 function M.health()
   oauth.health(M.name)
-  local tokens = client:load_tokens()
+  local tokens = oauth.google_client:load_tokens()
   if tokens and tokens.refresh_token then
     vim.health.ok('gtasks tokens found')
   else
-    vim.health.info('no gtasks tokens — run :Pending gtasks auth')
+    vim.health.info('no gtasks tokens — run :Pending auth')
   end
 end
 

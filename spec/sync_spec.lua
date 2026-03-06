@@ -73,15 +73,14 @@ describe('sync', function()
       assert.is_true(called)
     end)
 
-    it('routes auth action', function()
+    it('routes auth command', function()
       local called = false
-      local gcal = require('pending.sync.gcal')
-      local orig_auth = gcal.auth
-      gcal.auth = function()
+      local orig_auth = pending.auth
+      pending.auth = function()
         called = true
       end
-      pending.command('gcal auth')
-      gcal.auth = orig_auth
+      pending.command('auth')
+      pending.auth = orig_auth
       assert.is_true(called)
     end)
   end)
@@ -100,11 +99,6 @@ describe('sync', function()
     it('has name field', function()
       local gcal = require('pending.sync.gcal')
       assert.are.equal('gcal', gcal.name)
-    end)
-
-    it('has auth function', function()
-      local gcal = require('pending.sync.gcal')
-      assert.are.equal('function', type(gcal.auth))
     end)
 
     it('has push function', function()
