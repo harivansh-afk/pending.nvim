@@ -496,6 +496,11 @@ function OAuthClient:_wipe()
   os.remove(vim.fn.stdpath('data') .. '/pending/google_credentials.json')
 end
 
+---@return nil
+function OAuthClient:clear_tokens()
+  os.remove(self:token_path())
+end
+
 ---@param opts { name: string, scope: string, port: integer, config_key: string }
 ---@return pending.OAuthClient
 function M.new(opts)
