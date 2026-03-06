@@ -436,20 +436,8 @@ local function sync_setup(access_token)
   return tasklists, s, now_ts
 end
 
----@param callback fun(access_token: string): nil
-local function with_token(callback)
-  oauth.async(function()
-    local token = oauth.google_client:get_access_token()
-    if not token then
-      log.warn('not authenticated — run :Pending auth')
-      return
-    end
-    callback(token)
-  end)
-end
-
 function M.push()
-  with_token(function(access_token)
+  oauth.with_token(oauth.google_client, 'gtasks', function(access_token)
     local tasklists, s, now_ts = sync_setup(access_token)
     if not tasklists then
       return
@@ -475,7 +463,7 @@ function M.push()
 end
 
 function M.pull()
-  with_token(function(access_token)
+  oauth.with_token(oauth.google_client, 'gtasks', function(access_token)
     local tasklists, s, now_ts = sync_setup(access_token)
     if not tasklists then
       return
@@ -502,7 +490,7 @@ function M.pull()
 end
 
 function M.sync()
-  with_token(function(access_token)
+  oauth.with_token(oauth.google_client, 'gtasks', function(access_token)
     local tasklists, s, now_ts = sync_setup(access_token)
     if not tasklists then
       return
