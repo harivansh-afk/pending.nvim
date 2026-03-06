@@ -134,16 +134,7 @@ local function with_token(callback)
   oauth.async(function()
     local token = oauth.google_client:get_access_token()
     if not token then
-      oauth.google_client:auth(function()
-        oauth.async(function()
-          local fresh = oauth.google_client:get_access_token()
-          if fresh then
-            callback(fresh)
-          else
-            log.error(oauth.google_client.name .. ': authorization failed or was cancelled')
-          end
-        end)
-      end)
+      log.warn('not authenticated — run :Pending auth')
       return
     end
     callback(token)
