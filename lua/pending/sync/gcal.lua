@@ -97,6 +97,7 @@ local function update_event(access_token, calendar_id, event_id, task)
     summary = task.description,
     start = { date = task.due },
     ['end'] = { date = next_day(task.due or '') },
+    transparency = 'transparent',
   }
   local _, err = oauth.curl_request(
     'PATCH',
