@@ -1,6 +1,8 @@
 # pending.nvim
 
-Edit tasks like text. Inspired by
+**Edit tasks like text.** 
+
+Oil-like task management for todos in Neovim, inspired by
 [oil.nvim](https://github.com/stevearc/oil.nvim),
 [vim-fugitive](https://github.com/tpope/vim-fugitive)
 
