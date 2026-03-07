@@ -224,10 +224,35 @@ function M._setup_autocmds(bufnr)
     group = group,
     buffer = bufnr,
     callback = function()
+      local cur_win = vim.api.nvim_get_current_win()
+      local tw = buffer.winid()
+      if tw and vim.api.nvim_win_is_valid(tw) and cur_win ~= tw then
+        local cursor = vim.api.nvim_win_get_cursor(cur_win)
+        vim.schedule(function()
+          if vim.api.nvim_win_is_valid(cur_win) and #vim.api.nvim_list_wins() > 1 then
+            pcall(vim.api.nvim_win_close, cur_win, false)
+          end
+          if vim.api.nvim_win_is_valid(tw) then
+            vim.api.nvim_set_current_win(tw)
+            pcall(vim.api.nvim_win_set_cursor, tw, cursor)
+          end
+        end)
+        return
+      end
+      if not tw or not vim.api.nvim_win_is_valid(tw) then
+        buffer.update_winid(cur_win)
+      end
       if not vim.bo[bufnr].modified then
         get_store():load()
         buffer.render(bufnr)
       end
+    end,
+  })
+  vim.api.nvim_create_autocmd({ 'TextChanged', 'TextChangedI' }, {
+    group = group,
+    buffer = bufnr,
+    callback = function()
+      buffer.clear_marks(bufnr)
     end,
   })
   vim.api.nvim_create_autocmd('WinClosed', {
