@@ -228,8 +228,7 @@ function M._setup_autocmds(bufnr)
       local tw = buffer.winid()
       if tw and vim.api.nvim_win_is_valid(tw) and cur_win ~= tw then
         vim.schedule(function()
-          local cursor = vim.api.nvim_win_is_valid(cur_win)
-            and vim.api.nvim_win_get_cursor(cur_win)
+          local cursor = vim.api.nvim_win_is_valid(cur_win) and vim.api.nvim_win_get_cursor(cur_win)
             or nil
           if vim.api.nvim_win_is_valid(cur_win) and #vim.api.nvim_list_wins() > 1 then
             pcall(vim.api.nvim_win_close, cur_win, false)
