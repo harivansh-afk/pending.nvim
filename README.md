@@ -4,7 +4,7 @@ Edit tasks like text. Inspired by
 [oil.nvim](https://github.com/stevearc/oil.nvim),
 [vim-fugitive](https://github.com/tpope/vim-fugitive)
 
-![demo](assets/demo.gif)
+https://github.com/user-attachments/assets/f3898ecb-ec95-43fe-a71f-9c9f49628ba9
 
 ## Requirements
 
