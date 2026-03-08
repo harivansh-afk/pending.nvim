@@ -228,7 +228,7 @@ describe('views', function()
     end)
 
     it('respects category_order when set', function()
-      vim.g.pending = { data_path = tmpdir .. '/tasks.json', category_order = { 'Work', 'Inbox' } }
+      vim.g.pending = { data_path = tmpdir .. '/tasks.json', view = { category = { order = { 'Work', 'Inbox' } } } }
       config.reset()
       s:add({ description = 'Inbox task', category = 'Inbox' })
       s:add({ description = 'Work task', category = 'Work' })
@@ -248,7 +248,7 @@ describe('views', function()
     end)
 
     it('appends categories not in category_order after ordered ones', function()
-      vim.g.pending = { data_path = tmpdir .. '/tasks.json', category_order = { 'Work' } }
+      vim.g.pending = { data_path = tmpdir .. '/tasks.json', view = { category = { order = { 'Work' } } } }
       config.reset()
       s:add({ description = 'Errand', category = 'Errands' })
       s:add({ description = 'Work task', category = 'Work' })

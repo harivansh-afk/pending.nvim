@@ -440,7 +440,7 @@ end
 local function apply_extmarks(bufnr, line_meta)
   local cfg = config.get()
   local icons = cfg.icons
-  local eol_segments = parse_eol_format(cfg.eol_format or '%c  %r  %d')
+  local eol_segments = parse_eol_format(cfg.view.eol_format or '%c  %r  %d')
   vim.api.nvim_buf_clear_namespace(bufnr, ns_eol, 0, -1)
   vim.api.nvim_buf_clear_namespace(bufnr, ns_inline, 0, -1)
   for i, m in ipairs(line_meta) do
@@ -578,7 +578,7 @@ function M.render(bufnr)
     return
   end
 
-  current_view = current_view or config.get().default_view
+  current_view = current_view or config.get().view.default
   local view_label = current_view == 'priority' and 'queue' or current_view
   vim.api.nvim_buf_set_name(bufnr, 'pending://' .. view_label)
   local all_tasks = _store and _store:active_tasks() or {}

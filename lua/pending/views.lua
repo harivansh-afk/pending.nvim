@@ -102,7 +102,7 @@ function M.category_view(tasks)
     end
   end
 
-  local cfg_order = config.get().category_order
+  local cfg_order = config.get().view.category.order
   if cfg_order and #cfg_order > 0 then
     local ordered = {}
     local seen = {}
