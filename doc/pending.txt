@@ -414,13 +414,16 @@ Category view (default): ~                             *pending-view-category*
     order tasks were added unless `category_order` is set (see
     |pending-config|). Blank lines separate categories. Within each category,
     tasks are sorted by status (wip → pending → blocked → done), then by
-    priority, then by insertion order. Category sections are foldable with
-    `zc` and `zo`.
+    priority, then by insertion order. The within-category sort order is
+    configurable via `category.sort` (see |pending-sort|). Category sections
+    are foldable with `zc` and `zo`.
 
 Queue view: ~                                             *pending-view-queue*
     A flat list of all tasks sorted by status (wip → pending → blocked →
     done), then by priority, then by due date (tasks without a due date sort
-    last), then by internal order. Category names are shown as right-aligned virtual
+    last), then by internal order. The sort order is configurable via
+    `queue.sort` (see |pending-sort|). Category names are shown as
+    right-aligned virtual
     text alongside the due date virtual text so tasks remain identifiable
     across categories. The buffer is named `pending://queue`.
 
@@ -729,6 +732,11 @@ Fields: ~
                                       in this list appear in the given order;
                                       others are appended after.
 
+                           {sort}     (string|string[], default: 'default')
+                                      Sort order within each category. See
+                                      |pending-sort| for syntax. The `'default'`
+                                      preset is priority → order → id.
+
                            {folding}  (boolean|table, default: true)
                                       *pending.FoldingConfig*
                                       Controls category-level folds. `true`
@@ -743,6 +751,43 @@ Fields: ~
                          {queue}     (table)            *pending.QueueViewConfig*
                                     Queue (priority) view settings.
 
+                           {sort}     (string|string[], default: 'default')
+                                      Sort order for the queue view. See
+                                      |pending-sort| for syntax. The `'default'`
+                                      preset is priority → due → order → id.
+
+                         Sort keys: ~                          *pending-sort*
+                         Both `category.sort` and `queue.sort` accept a named
+                         preset string or an ordered list of sort keys.
+
+                         Presets: ~
+                           `'default'`       priority → due → order → id
+                           `'due-first'`     due → priority → order → id
+                           `'alphabetical'`  description → priority → order → id
+                           `'newest-first'`  entry (desc) → priority → order → id
+                           `'recent'`        modified (desc) → priority → order → id
+
+                         Available keys: ~
+                           `'priority'`      Higher priority first (descending)
+                           `'due'`           Earlier due date first (nil last)
+                           `'status'`        Pending before done
+                           `'category'`      Alphabetical by category
+                           `'description'`   Alphabetical by task text
+                           `'entry'`         Oldest creation date first
+                           `'modified'`      Oldest modification first
+                           `'order'`         Internal insertion order
+                           `'id'`            Task creation order
+
+                         Prefix a key with `-` to flip its default direction
+                         (e.g. `'-due'` for latest-first). `'priority'`
+                         defaults to descending; all others default to
+                         ascending. Implicit `order`, `id` tiebreakers are
+                         appended when absent for stable, deterministic sort.
+
+                         When `'status'` appears in the key list, the
+                         pending-before-done split is disabled and status
+                         participates as a normal sort field.
+
                          Examples: >lua
                              vim.g.pending = {
                                view = {
@@ -750,7 +795,11 @@ Fields: ~
                                  eol_format = '%d | %r',
                                  category = {
                                    order = { 'Work', 'Personal' },
+                                   sort = { 'due', 'priority', 'order' },
                                    folding = { foldtext = '%c: %n items' },
+                                 },
+                                 queue = {
+                                   sort = 'due-first',
                                  },
                                },
                              }
