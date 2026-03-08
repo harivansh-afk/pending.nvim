@@ -43,11 +43,22 @@ local function ensure_sync_id(task)
     bytes[9] = bit.bor(bit.band(bytes[9], 0x3f), 0x80)
     sync_id = string.format(
       '%02x%02x%02x%02x-%02x%02x-%02x%02x-%02x%02x-%02x%02x%02x%02x%02x%02x',
-      bytes[1], bytes[2], bytes[3], bytes[4],
-      bytes[5], bytes[6],
-      bytes[7], bytes[8],
-      bytes[9], bytes[10],
-      bytes[11], bytes[12], bytes[13], bytes[14], bytes[15], bytes[16]
+      bytes[1],
+      bytes[2],
+      bytes[3],
+      bytes[4],
+      bytes[5],
+      bytes[6],
+      bytes[7],
+      bytes[8],
+      bytes[9],
+      bytes[10],
+      bytes[11],
+      bytes[12],
+      bytes[13],
+      bytes[14],
+      bytes[15],
+      bytes[16]
     )
     task._extra['_s3_sync_id'] = sync_id
     task.modified = os.date('!%Y-%m-%dT%H:%M:%SZ') --[[@as string]]
@@ -97,7 +108,9 @@ function M.auth(args)
         else
           log.error('s3: SSO login failed — ' .. (login_result.stderr or ''))
         end
-      elseif stderr:find('Unable to locate credentials') or stderr:find('NoCredentialProviders') then
+      elseif
+        stderr:find('Unable to locate credentials') or stderr:find('NoCredentialProviders')
+      then
         log.error('s3: no AWS credentials configured. See :h pending-s3')
       else
         log.error('s3: ' .. stderr)
