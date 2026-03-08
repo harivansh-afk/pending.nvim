@@ -5,6 +5,10 @@ local log = require('pending.log')
 ---@field stdout string
 ---@field stderr string
 
+---@class pending.CountPart
+---@field [1] integer
+---@field [2] string
+
 ---@class pending.sync.util
 local M = {}
 
@@ -61,7 +65,7 @@ function M.finish(s)
   end
 end
 
----@param parts [integer, string][]
+---@param parts pending.CountPart[]
 ---@return string
 function M.fmt_counts(parts)
   local items = {}

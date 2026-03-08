@@ -1,6 +1,7 @@
 local config = require('pending.config')
 local log = require('pending.log')
 local oauth = require('pending.sync.oauth')
+local util = require('pending.sync.util')
 
 local M = {}
 
@@ -154,21 +155,6 @@ local function unlink_remote(task, extra, now_ts)
   task.modified = now_ts
 end
 
----@param parts {[1]: integer, [2]: string}[]
----@return string
-local function fmt_counts(parts)
-  local items = {}
-  for _, p in ipairs(parts) do
-    if p[1] > 0 then
-      table.insert(items, p[1] .. ' ' .. p[2])
-    end
-  end
-  if #items == 0 then
-    return 'nothing to do'
-  end
-  return table.concat(items, ' | ')
-end
-
 function M.push()
   oauth.with_token(oauth.google_client, 'gcal', function(access_token)
     local calendars, cal_err = get_all_calendars(access_token)
@@ -246,19 +232,40 @@ function M.push()
       end
     end
 
-    s:save()
-    require('pending')._recompute_counts()
-    local buffer = require('pending.buffer')
-    if buffer.bufnr() and vim.api.nvim_buf_is_valid(buffer.bufnr()) then
-      buffer.render(buffer.bufnr())
-    end
-    log.info('gcal push: ' .. fmt_counts({
+    util.finish(s)
+    log.info('gcal push: ' .. util.fmt_counts({
       { created, 'added' },
       { updated, 'updated' },
       { deleted, 'removed' },
       { failed, 'failed' },
     }))
   end)
+end
+
+---@param args? string
+---@return nil
+function M.auth(args)
+  if args == 'clear' then
+    oauth.google_client:clear_tokens()
+    log.info('gcal: OAuth tokens cleared — run :Pending auth gcal to re-authenticate.')
+  elseif args == 'reset' then
+    oauth.google_client:_wipe()
+    log.info(
+      'gcal: OAuth tokens and credentials cleared — run :Pending auth gcal to set up from scratch.'
+    )
+  else
+    local creds = oauth.google_client:resolve_credentials()
+    if creds.client_id == oauth.BUNDLED_CLIENT_ID then
+      oauth.google_client:setup()
+    else
+      oauth.google_client:auth()
+    end
+  end
+end
+
+---@return string[]
+function M.auth_complete()
+  return { 'clear', 'reset' }
 end
 
 ---@return nil
@@ -268,7 +275,7 @@ function M.health()
   if tokens and tokens.refresh_token then
     vim.health.ok('gcal tokens found')
   else
-    vim.health.info('no gcal tokens — run :Pending auth')
+    vim.health.info('no gcal tokens — run :Pending auth gcal')
   end
 end
 

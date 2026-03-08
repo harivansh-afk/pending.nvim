@@ -27,10 +27,17 @@
 ---@field client_id? string
 ---@field client_secret? string
 
+---@class pending.S3Config
+---@field bucket string
+---@field key? string
+---@field profile? string
+---@field region? string
+
 ---@class pending.SyncConfig
 ---@field remote_delete? boolean
 ---@field gcal? pending.GcalConfig
 ---@field gtasks? pending.GtasksConfig
+---@field s3? pending.S3Config
 
 ---@class pending.Keymaps
 ---@field close? string|false

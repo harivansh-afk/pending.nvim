@@ -933,13 +933,30 @@ function M.add(text)
   log.info('Task added: ' .. description)
 end
 
----@type string[]
-local SYNC_BACKENDS = { 'gcal', 'gtasks' }
+---@type string[]?
+local _sync_backends = nil
 
----@type table<string, true>
-local SYNC_BACKEND_SET = {}
-for _, b in ipairs(SYNC_BACKENDS) do
-  SYNC_BACKEND_SET[b] = true
+---@type table<string, true>?
+local _sync_backend_set = nil
+
+---@return string[], table<string, true>
+local function discover_backends()
+  if _sync_backends then
+    return _sync_backends, _sync_backend_set --[[@as table<string, true>]]
+  end
+  _sync_backends = {}
+  _sync_backend_set = {}
+  local paths = vim.fn.globpath(vim.o.runtimepath, 'lua/pending/sync/*.lua', false, true)
+  for _, path in ipairs(paths) do
+    local name = vim.fn.fnamemodify(path, ':t:r')
+    local ok, mod = pcall(require, 'pending.sync.' .. name)
+    if ok and type(mod) == 'table' and mod.name then
+      table.insert(_sync_backends, mod.name)
+      _sync_backend_set[mod.name] = true
+    end
+  end
+  table.sort(_sync_backends)
+  return _sync_backends, _sync_backend_set
 end
 
 ---@param backend_name string
@@ -954,7 +971,13 @@ local function run_sync(backend_name, action)
   if not action or action == '' then
     local actions = {}
     for k, v in pairs(backend) do
-      if type(v) == 'function' and k:sub(1, 1) ~= '_' and k ~= 'health' then
+      if
+        type(v) == 'function'
+        and k:sub(1, 1) ~= '_'
+        and k ~= 'health'
+        and k ~= 'auth'
+        and k ~= 'auth_complete'
+      then
         table.insert(actions, k)
       end
     end
@@ -1246,29 +1269,55 @@ end
 ---@param args? string
 ---@return nil
 function M.auth(args)
-  local oauth = require('pending.sync.oauth')
   local parts = {}
   for w in (args or ''):gmatch('%S+') do
     table.insert(parts, w)
   end
-  local action = parts[#parts]
-  if action == parts[1] and (action == 'gtasks' or action == 'gcal') then
-    action = nil
+
+  local backend_name = parts[1]
+  local sub_action = parts[2]
+
+  local backends_list = discover_backends()
+  local auth_backends = {}
+  for _, name in ipairs(backends_list) do
+    local ok, mod = pcall(require, 'pending.sync.' .. name)
+    if ok and type(mod.auth) == 'function' then
+      table.insert(auth_backends, { name = name, mod = mod })
+    end
   end
 
-  if action == 'clear' then
-    oauth.google_client:clear_tokens()
-    log.info('OAuth tokens cleared — run :Pending auth to re-authenticate.')
-  elseif action == 'reset' then
-    oauth.google_client:_wipe()
-    log.info('OAuth tokens and credentials cleared — run :Pending auth to set up from scratch.')
-  else
-    local creds = oauth.google_client:resolve_credentials()
-    if creds.client_id == oauth.BUNDLED_CLIENT_ID then
-      oauth.google_client:setup()
-    else
-      oauth.google_client:auth()
+  if backend_name then
+    local found = false
+    for _, b in ipairs(auth_backends) do
+      if b.name == backend_name then
+        b.mod.auth(sub_action)
+        found = true
+        break
+      end
     end
+    if not found then
+      log.error('No auth method for backend: ' .. backend_name)
+    end
+  elseif #auth_backends == 1 then
+    auth_backends[1].mod.auth()
+  elseif #auth_backends > 1 then
+    local names = {}
+    for _, b in ipairs(auth_backends) do
+      table.insert(names, b.name)
+    end
+    vim.ui.select(names, { prompt = 'Authenticate backend: ' }, function(choice)
+      if not choice then
+        return
+      end
+      for _, b in ipairs(auth_backends) do
+        if b.name == choice then
+          b.mod.auth()
+          break
+        end
+      end
+    end)
+  else
+    log.warn('No sync backends with auth support found.')
   end
 end
 
@@ -1289,7 +1338,7 @@ function M.command(args)
     M.edit(id_str, edit_rest)
   elseif cmd == 'auth' then
     M.auth(rest)
-  elseif SYNC_BACKEND_SET[cmd] then
+  elseif select(2, discover_backends())[cmd] then
     local action = rest:match('^(%S+)')
     run_sync(cmd, action)
   elseif cmd == 'archive' then
@@ -1307,12 +1356,13 @@ end
 
 ---@return string[]
 function M.sync_backends()
-  return SYNC_BACKENDS
+  return (discover_backends())
 end
 
 ---@return table<string, true>
 function M.sync_backend_set()
-  return SYNC_BACKEND_SET
+  local _, set = discover_backends()
+  return set
 end
 
 return M
