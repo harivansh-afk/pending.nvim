@@ -563,24 +563,34 @@ function M.body(text)
           metadata.cat = cat_val
           i = i - 1
         else
-          local rec_val = token:match(rec_pattern)
-          if rec_val then
-            if metadata.rec then
+          local pri_bangs = token:match('^%+(!+)$')
+          if pri_bangs then
+            if metadata.priority then
               break
             end
-            local recur = require('pending.recur')
-            local raw_spec = rec_val
-            if raw_spec:sub(1, 1) == '!' then
-              metadata.rec_mode = 'completion'
-              raw_spec = raw_spec:sub(2)
-            end
-            if not recur.validate(raw_spec) then
-              break
-            end
-            metadata.rec = raw_spec
+            local max = config.get().max_priority or 3
+            metadata.priority = math.min(#pri_bangs, max)
             i = i - 1
           else
-            break
+            local rec_val = token:match(rec_pattern)
+            if rec_val then
+              if metadata.rec then
+                break
+              end
+              local recur = require('pending.recur')
+              local raw_spec = rec_val
+              if raw_spec:sub(1, 1) == '!' then
+                metadata.rec_mode = 'completion'
+                raw_spec = raw_spec:sub(2)
+              end
+              if not recur.validate(raw_spec) then
+                break
+              end
+              metadata.rec = raw_spec
+              i = i - 1
+            else
+              break
+            end
           end
         end
       end

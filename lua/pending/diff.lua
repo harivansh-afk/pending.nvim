@@ -43,7 +43,16 @@ function M.parse_buffer(lines)
       local stripped = body:match('^- %[.?%] (.*)$') or body
       local state_char = body:match('^- %[(.-)%]') or ' '
       local priority = state_char == '!' and 1 or 0
-      local status = state_char == 'x' and 'done' or 'pending'
+      local status
+      if state_char == 'x' then
+        status = 'done'
+      elseif state_char == '>' then
+        status = 'wip'
+      elseif state_char == '=' then
+        status = 'blocked'
+      else
+        status = 'pending'
+      end
       local description, metadata = parse.body(stripped)
       if description and description ~= '' then
         table.insert(result, {
@@ -117,7 +126,10 @@ function M.apply(lines, s, hidden_ids)
           task.category = entry.category
           changed = true
         end
-        if task.priority ~= entry.priority then
+        if entry.priority == 0 and task.priority > 0 then
+          task.priority = 0
+          changed = true
+        elseif entry.priority > 0 and task.priority == 0 then
           task.priority = entry.priority
           changed = true
         end

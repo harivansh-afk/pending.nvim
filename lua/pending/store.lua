@@ -3,7 +3,7 @@ local config = require('pending.config')
 ---@class pending.Task
 ---@field id integer
 ---@field description string
----@field status 'pending'|'done'|'deleted'
+---@field status 'pending'|'done'|'deleted'|'wip'|'blocked'
 ---@field category? string
 ---@field priority integer
 ---@field due? string

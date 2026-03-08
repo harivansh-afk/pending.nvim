@@ -13,6 +13,8 @@ local function edit_field_candidates()
     'cat:',
     rk .. ':',
     '+!',
+    '+!!',
+    '+!!!',
     '-!',
     '-' .. dk,
     '-cat',
@@ -181,7 +183,7 @@ end, {
       for word in after_filter:gmatch('%S+') do
         used[word] = true
       end
-      local candidates = { 'clear', 'overdue', 'today', 'priority', 'done', 'pending' }
+      local candidates = { 'clear', 'overdue', 'today', 'priority', 'done', 'pending', 'wip', 'blocked' }
       local store = require('pending.store')
       local s = store.new(store.resolve_path())
       s:load()
@@ -278,6 +280,30 @@ end)
 
 vim.keymap.set('n', '<Plug>(pending-undo)', function()
   require('pending').undo_write()
+end)
+
+vim.keymap.set('n', '<Plug>(pending-category)', function()
+  require('pending').prompt_category()
+end)
+
+vim.keymap.set('n', '<Plug>(pending-recur)', function()
+  require('pending').prompt_recur()
+end)
+
+vim.keymap.set('n', '<Plug>(pending-move-down)', function()
+  require('pending').move_task('down')
+end)
+
+vim.keymap.set('n', '<Plug>(pending-move-up)', function()
+  require('pending').move_task('up')
+end)
+
+vim.keymap.set('n', '<Plug>(pending-wip)', function()
+  require('pending').toggle_status('wip')
+end)
+
+vim.keymap.set('n', '<Plug>(pending-blocked)', function()
+  require('pending').toggle_status('blocked')
 end)
 
 vim.keymap.set('n', '<Plug>(pending-filter)', function()
