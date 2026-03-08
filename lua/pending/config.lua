@@ -64,6 +64,7 @@
 ---@field keymaps pending.Keymaps
 ---@field folding? boolean|pending.FoldingConfig
 ---@field sync? pending.SyncConfig
+---@field eol_format? string
 ---@field icons pending.Icons
 
 ---@class pending.config
@@ -78,6 +79,7 @@ local defaults = {
   date_syntax = 'due',
   recur_syntax = 'rec',
   someday_date = '9999-12-30',
+  eol_format = '%c  %r  %d',
   folding = true,
   category_order = {},
   keymaps = {
