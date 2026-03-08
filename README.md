@@ -3,7 +3,7 @@
 **Edit tasks like text.**
 
 Oil-like task management for todos in Neovim, inspired by
-[oil.nvim](https://github.com/stevearc/oil.nvim),
+[oil.nvim](https://github.com/stevearc/oil.nvim) and
 [vim-fugitive](https://github.com/tpope/vim-fugitive)
 
 https://github.com/user-attachments/assets/f3898ecb-ec95-43fe-a71f-9c9f49628ba9
