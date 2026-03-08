@@ -251,12 +251,34 @@ function M._setup_autocmds(bufnr)
       end
     end,
   })
-  vim.api.nvim_create_autocmd({ 'TextChanged', 'TextChangedI' }, {
+  vim.api.nvim_create_autocmd('TextChangedI', {
+    group = group,
+    buffer = bufnr,
+    callback = function()
+      if not vim.bo[bufnr].modified then
+        return
+      end
+      for row in pairs(buffer.dirty_rows()) do
+        buffer.clear_inline_row(bufnr, row)
+      end
+    end,
+  })
+  vim.api.nvim_create_autocmd('TextChanged', {
+    group = group,
+    buffer = bufnr,
+    callback = function()
+      if not vim.bo[bufnr].modified then
+        return
+      end
+      buffer.reapply_dirty_inline(bufnr)
+    end,
+  })
+  vim.api.nvim_create_autocmd('InsertLeave', {
     group = group,
     buffer = bufnr,
     callback = function()
       if vim.bo[bufnr].modified then
-        buffer.clear_marks(bufnr)
+        buffer.reapply_dirty_inline(bufnr)
       end
     end,
   })
