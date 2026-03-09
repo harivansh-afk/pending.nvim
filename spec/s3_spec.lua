@@ -179,7 +179,7 @@ describe('s3', function()
         if opts.prompt:find('bucket') then
           return 'my-bucket'
         end
-        return opts.default
+        return ''
       end
       local create_args
       util.system = function(args)
@@ -212,12 +212,12 @@ describe('s3', function()
       assert.truthy(msg and msg:find('bucket created'))
     end)
 
-    it('cancels when user provides empty bucket name', function()
+    it('cancels when user provides nil bucket name', function()
       util.input = function(opts)
         if opts.prompt:find('bucket') then
           return nil
         end
-        return opts.default
+        return ''
       end
       util.system = function(args)
         if vim.tbl_contains(args, 'get-caller-identity') then
@@ -247,7 +247,7 @@ describe('s3', function()
         if opts.prompt:find('region') then
           return 'us-east-1'
         end
-        return opts.default
+        return ''
       end
       local create_args
       util.system = function(args)
@@ -281,7 +281,7 @@ describe('s3', function()
         if opts.prompt:find('region') then
           return 'eu-west-1'
         end
-        return opts.default
+        return ''
       end
       local create_args
       util.system = function(args)
@@ -311,7 +311,7 @@ describe('s3', function()
         if opts.prompt:find('bucket') then
           return 'bad-bucket'
         end
-        return opts.default
+        return ''
       end
       util.system = function(args)
         if vim.tbl_contains(args, 'get-caller-identity') then

@@ -67,10 +67,13 @@ local function ensure_sync_id(task)
 end
 
 local function create_bucket()
-  local name = util.input({ prompt = 'S3 bucket name: ', default = 'pending.nvim' })
-  if not name or name == '' then
+  local name = util.input({ prompt = 'S3 bucket name (pending.nvim): ' })
+  if not name then
     log.info('s3: bucket creation cancelled')
     return
+  end
+  if name == '' then
+    name = 'pending.nvim'
   end
 
   local region_cmd = base_cmd()
@@ -84,9 +87,11 @@ local function create_bucket()
     end
   end
 
-  local region = util.input({ prompt = 'AWS region: ', default = default_region })
-  if not region or region == '' then
-    region = 'us-east-1'
+  local region = util.input({ prompt = 'AWS region (' .. default_region .. '): ' })
+  if not region then
+    region = default_region
+  elseif region == '' then
+    region = default_region
   end
 
   local cmd = base_cmd()
@@ -98,7 +103,7 @@ local function create_bucket()
   local result = util.system(cmd, { text = true })
   if result.code == 0 then
     log.info(
-      's3: bucket created. Add to your config:\n  sync = { s3 = { bucket = "'
+      's3: bucket created. Add to your pending.nvim config:\n  sync = { s3 = { bucket = "'
         .. name
         .. '", region = "'
         .. region

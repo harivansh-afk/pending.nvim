@@ -328,6 +328,14 @@ vim.keymap.set('n', '<Plug>(pending-blocked)', function()
   require('pending').toggle_status('blocked')
 end)
 
+vim.keymap.set('n', '<Plug>(pending-priority-up)', function()
+  require('pending').increment_priority()
+end)
+
+vim.keymap.set('n', '<Plug>(pending-priority-down)', function()
+  require('pending').decrement_priority()
+end)
+
 vim.keymap.set('n', '<Plug>(pending-filter)', function()
   vim.ui.input({ prompt = 'Filter: ' }, function(input)
     if input then

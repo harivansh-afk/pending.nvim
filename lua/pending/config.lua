@@ -137,6 +137,8 @@ local defaults = {
     move_up = 'K',
     wip = 'gw',
     blocked = 'gb',
+    priority_up = '<C-a>',
+    priority_down = '<C-x>',
   },
   sync = {},
   icons = {
