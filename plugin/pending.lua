@@ -203,6 +203,9 @@ end, {
       end
       return filtered
     end
+    if cmd_line:match('^Pending%s+archive%s') then
+      return filter_candidates(arg_lead, { '7d', '2w', '30d', '3m', '6m', '1y' })
+    end
     if cmd_line:match('^Pending%s+done%s') then
       local store = require('pending.store')
       local s = store.new(store.resolve_path())
