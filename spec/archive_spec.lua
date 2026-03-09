@@ -27,13 +27,13 @@ describe('archive', function()
   end)
 
   local function auto_confirm_y()
-    vim.ui.input = function(opts, on_confirm)
+    vim.ui.input = function(_, on_confirm)
       on_confirm('y')
     end
   end
 
   local function auto_confirm_n()
-    vim.ui.input = function(opts, on_confirm)
+    vim.ui.input = function(_, on_confirm)
       on_confirm('n')
     end
   end
@@ -206,7 +206,7 @@ describe('archive', function()
   end)
 
   it('does not archive when user cancels confirmation (nil)', function()
-    vim.ui.input = function(opts, on_confirm)
+    vim.ui.input = function(_, on_confirm)
       on_confirm(nil)
     end
     local s = pending.store()

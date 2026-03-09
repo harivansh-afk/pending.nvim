@@ -434,7 +434,7 @@ function M.push()
     local created, updated, deleted, failed =
       push_pass(access_token, tasklists, s, now_ts, by_gtasks_id)
     util.finish(s)
-    log.info('gtasks push: ' .. util.fmt_counts({
+    log.info('gtasks: push ' .. util.fmt_counts({
       { created, 'added' },
       { updated, 'updated' },
       { deleted, 'deleted' },
@@ -456,7 +456,7 @@ function M.pull()
       pull_pass(access_token, tasklists, s, now_ts, by_gtasks_id)
     local unlinked = detect_remote_deletions(s, seen_remote_ids, fetched_list_ids, now_ts)
     util.finish(s)
-    log.info('gtasks pull: ' .. util.fmt_counts({
+    log.info('gtasks: pull ' .. util.fmt_counts({
       { created, 'added' },
       { updated, 'updated' },
       { unlinked, 'unlinked' },
@@ -480,12 +480,12 @@ function M.sync()
       pull_pass(access_token, tasklists, s, now_ts, by_gtasks_id)
     local unlinked = detect_remote_deletions(s, seen_remote_ids, fetched_list_ids, now_ts)
     util.finish(s)
-    log.info('gtasks sync — push: ' .. util.fmt_counts({
+    log.info('gtasks: sync push ' .. util.fmt_counts({
       { pushed_create, 'added' },
       { pushed_update, 'updated' },
       { pushed_delete, 'deleted' },
       { pushed_failed, 'failed' },
-    }) .. '  pull: ' .. util.fmt_counts({
+    }) .. ' | pull ' .. util.fmt_counts({
       { pulled_create, 'added' },
       { pulled_update, 'updated' },
       { unlinked, 'unlinked' },

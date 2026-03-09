@@ -233,7 +233,7 @@ function M.push()
     end
 
     util.finish(s)
-    log.info('gcal push: ' .. util.fmt_counts({
+    log.info('gcal: push ' .. util.fmt_counts({
       { created, 'added' },
       { updated, 'updated' },
       { deleted, 'removed' },

@@ -88,9 +88,7 @@ local function create_bucket()
   end
 
   local region = util.input({ prompt = 'AWS region (' .. default_region .. '): ' })
-  if not region then
-    region = default_region
-  elseif region == '' then
+  if not region or region == '' then
     region = default_region
   end
 
@@ -220,12 +218,12 @@ function M.push()
       os.remove(tmpfile)
 
       if result.code ~= 0 then
-        log.error('s3 push: ' .. (result.stderr or 'unknown error'))
+        log.error('s3: push failed — ' .. (result.stderr or 'unknown error'))
         return
       end
 
       util.finish(s)
-      log.info('s3 push: uploaded to s3://' .. s3cfg.bucket .. '/' .. key)
+      log.info('s3: push uploaded to s3://' .. s3cfg.bucket .. '/' .. key)
     end)
   end)
 end
@@ -247,7 +245,7 @@ function M.pull()
 
       if result.code ~= 0 then
         os.remove(tmpfile)
-        log.error('s3 pull: ' .. (result.stderr or 'unknown error'))
+        log.error('s3: pull failed — ' .. (result.stderr or 'unknown error'))
         return
       end
 
@@ -258,7 +256,7 @@ function M.pull()
       end)
       if not load_ok then
         os.remove(tmpfile)
-        log.error('s3 pull: failed to parse remote store')
+        log.error('s3: pull failed — could not parse remote store')
         return
       end
 
@@ -320,7 +318,7 @@ function M.pull()
 
       os.remove(tmpfile)
       util.finish(s)
-      log.info('s3 pull: ' .. util.fmt_counts({
+      log.info('s3: pull ' .. util.fmt_counts({
         { created, 'added' },
         { updated, 'updated' },
         { unchanged, 'unchanged' },
@@ -416,7 +414,7 @@ function M.sync()
 
       local f = io.open(s.path, 'r')
       if not f then
-        log.error('s3 sync: failed to read store file')
+        log.error('s3: sync failed — could not read store file')
         return
       end
       local content = f:read('*a')
@@ -425,7 +423,7 @@ function M.sync()
       local push_tmpfile = vim.fn.tempname() .. '.json'
       local tf = io.open(push_tmpfile, 'w')
       if not tf then
-        log.error('s3 sync: failed to create temp file')
+        log.error('s3: sync failed — could not create temp file')
         return
       end
       tf:write(content)
@@ -437,13 +435,13 @@ function M.sync()
       os.remove(push_tmpfile)
 
       if push_result.code ~= 0 then
-        log.error('s3 sync push: ' .. (push_result.stderr or 'unknown error'))
+        log.error('s3: sync push failed — ' .. (push_result.stderr or 'unknown error'))
         util.finish(s)
         return
       end
 
       util.finish(s)
-      log.info('s3 sync: pull ' .. util.fmt_counts({
+      log.info('s3: sync ' .. util.fmt_counts({
         { created, 'added' },
         { updated, 'updated' },
       }) .. ' | push uploaded')
