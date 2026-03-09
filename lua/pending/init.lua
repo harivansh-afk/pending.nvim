@@ -268,6 +268,7 @@ function M._setup_autocmds(bufnr)
       if not vim.bo[bufnr].modified then
         return
       end
+      log.debug('autocmd: TextChangedI')
       for row in pairs(buffer.dirty_rows()) do
         buffer.clear_inline_row(bufnr, row)
       end
@@ -280,6 +281,7 @@ function M._setup_autocmds(bufnr)
       if not vim.bo[bufnr].modified then
         return
       end
+      log.debug('autocmd: TextChanged')
       buffer.reapply_dirty_inline(bufnr)
     end,
   })
@@ -288,6 +290,7 @@ function M._setup_autocmds(bufnr)
     buffer = bufnr,
     callback = function()
       if vim.bo[bufnr].modified then
+        log.debug('autocmd: InsertLeave')
         buffer.reapply_dirty_inline(bufnr)
       end
     end,
