@@ -66,6 +66,49 @@ local function ensure_sync_id(task)
   return sync_id
 end
 
+local function create_bucket()
+  local name = util.input({ prompt = 'S3 bucket name: ', default = 'pending.nvim' })
+  if not name or name == '' then
+    log.info('s3: bucket creation cancelled')
+    return
+  end
+
+  local region_cmd = base_cmd()
+  vim.list_extend(region_cmd, { 'configure', 'get', 'region' })
+  local region_result = util.system(region_cmd, { text = true })
+  local default_region = 'us-east-1'
+  if region_result.code == 0 and region_result.stdout then
+    local detected = vim.trim(region_result.stdout)
+    if detected ~= '' then
+      default_region = detected
+    end
+  end
+
+  local region = util.input({ prompt = 'AWS region: ', default = default_region })
+  if not region or region == '' then
+    region = 'us-east-1'
+  end
+
+  local cmd = base_cmd()
+  vim.list_extend(cmd, { 's3api', 'create-bucket', '--bucket', name, '--region', region })
+  if region ~= 'us-east-1' then
+    vim.list_extend(cmd, { '--create-bucket-configuration', 'LocationConstraint=' .. region })
+  end
+
+  local result = util.system(cmd, { text = true })
+  if result.code == 0 then
+    log.info(
+      's3: bucket created. Add to your config:\n  sync = { s3 = { bucket = "'
+        .. name
+        .. '", region = "'
+        .. region
+        .. '" } }'
+    )
+  else
+    log.error('s3: bucket creation failed — ' .. (result.stderr or 'unknown error'))
+  end
+end
+
 ---@param args? string
 ---@return nil
 function M.auth(args)
@@ -95,6 +138,10 @@ function M.auth(args)
         log.info('s3: authenticated as ' .. (data.Arn or data.Account or 'unknown'))
       else
         log.info('s3: credentials valid')
+      end
+      local s3cfg = get_config()
+      if not s3cfg or not s3cfg.bucket then
+        create_bucket()
       end
     else
       local stderr = result.stderr or ''

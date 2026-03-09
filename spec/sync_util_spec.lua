@@ -80,7 +80,6 @@ describe('sync util', function()
       vim.g.pending = { data_path = tmpdir .. '/tasks.json' }
       config.reset()
       package.loaded['pending'] = nil
-      local pending = require('pending')
 
       local s = store_mod.new(tmpdir .. '/tasks.json')
       s:load()

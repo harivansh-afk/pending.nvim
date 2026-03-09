@@ -35,6 +35,21 @@ function M.system(args, opts)
   return coroutine.yield() --[[@as { code: integer, stdout: string, stderr: string }]]
 end
 
+---@param opts? {prompt?: string, default?: string}
+---@return string?
+function M.input(opts)
+  local co = coroutine.running()
+  if not co then
+    error('util.input() must be called inside a coroutine')
+  end
+  vim.ui.input(opts or {}, function(result)
+    vim.schedule(function()
+      coroutine.resume(co, result)
+    end)
+  end)
+  return coroutine.yield() --[[@as string?]]
+end
+
 ---@param name string
 ---@param fn fun(): nil
 function M.with_guard(name, fn)
