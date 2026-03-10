@@ -47,7 +47,7 @@ function M.with_token(client, name, callback)
       if not token then
         local creds = client:resolve_credentials()
         if creds.client_id == BUNDLED_CLIENT_ID then
-          log.warn(name .. ': No credentials configured — run :Pending auth.')
+          log.warn(name .. ': No credentials configured — run :Pending auth ' .. name)
           return
         end
         log.info(name .. ': Not authenticated — starting auth flow...')
