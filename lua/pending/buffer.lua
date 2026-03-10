@@ -168,6 +168,19 @@ local function apply_inline_row(bufnr, row, m, icons)
       virt_text_pos = 'overlay',
       priority = 100,
     })
+    if m.forge_spans then
+      local forge = require('pending.forge')
+      for _, span in ipairs(m.forge_spans) do
+        local label_text, hl_group = forge.format_label(span.ref, span.cache)
+        vim.api.nvim_buf_set_extmark(bufnr, ns_inline, row, span.col_start, {
+          end_col = span.col_end,
+          conceal = '',
+          virt_text = { { label_text, hl_group } },
+          virt_text_pos = 'inline',
+          priority = 90,
+        })
+      end
+    end
   elseif m.type == 'header' then
     local line = vim.api.nvim_buf_get_lines(bufnr, row, row + 1, false)[1] or ''
     vim.api.nvim_buf_set_extmark(bufnr, ns_inline, row, 0, {
@@ -213,6 +226,7 @@ function M.reapply_dirty_inline(bufnr)
       local line = vim.api.nvim_buf_get_lines(bufnr, row - 1, row, false)[1] or ''
       local old_status = m.status
       m.status = infer_status(line) or m.status
+      m.forge_spans = nil
       log.debug(
         ('reapply_dirty: row=%d line=%q old_status=%s new_status=%s'):format(
           row,
@@ -365,7 +379,7 @@ end
 ---@param winid integer
 local function set_win_options(winid)
   vim.wo[winid].conceallevel = 3
-  vim.wo[winid].concealcursor = 'nvic'
+  vim.wo[winid].concealcursor = 'nc'
   vim.wo[winid].winfixheight = true
 end
 
@@ -432,7 +446,7 @@ end
 
 ---@class pending.EolSegment
 ---@field type 'specifier'|'literal'
----@field key? 'c'|'r'|'d'
+---@field key? 'c'|'r'|'d'|'l'
 ---@field text? string
 
 ---@param fmt string
@@ -444,7 +458,7 @@ local function parse_eol_format(fmt)
   while pos <= len do
     if fmt:sub(pos, pos) == '%' and pos + 1 <= len then
       local key = fmt:sub(pos + 1, pos + 1)
-      if key == 'c' or key == 'r' or key == 'd' then
+      if key == 'c' or key == 'r' or key == 'd' or key == 'l' then
         table.insert(segments, { type = 'specifier', key = key })
         pos = pos + 2
       else
@@ -471,7 +485,10 @@ local function build_eol_virt(segments, m, icons)
   for i, seg in ipairs(segments) do
     if seg.type == 'specifier' then
       local text, hl
-      if seg.key == 'c' and m.show_category and m.category then
+      if seg.key == 'l' and m.forge_ref then
+        local forge = require('pending.forge')
+        text, hl = forge.format_label(m.forge_ref, m.forge_cache)
+      elseif seg.key == 'c' and m.show_category and m.category then
         text = icons.category .. ' ' .. m.category
         hl = 'PendingHeader'
       elseif seg.key == 'r' and m.recur then
@@ -488,26 +505,20 @@ local function build_eol_virt(segments, m, icons)
   end
 
   local virt_parts = {}
-  for i, r in ipairs(resolved) do
+  local pending_sep = nil
+  for _, r in ipairs(resolved) do
     if r.literal then
-      local prev_present, next_present = false, false
-      for j = i - 1, 1, -1 do
-        if not resolved[j].literal then
-          prev_present = resolved[j].present
-          break
-        end
-      end
-      for j = i + 1, #resolved do
-        if not resolved[j].literal then
-          next_present = resolved[j].present
-          break
-        end
-      end
-      if prev_present and next_present then
-        table.insert(virt_parts, { r.text, r.hl })
+      if #virt_parts > 0 and not pending_sep then
+        pending_sep = { r.text, r.hl }
       end
     elseif r.present then
+      if pending_sep then
+        table.insert(virt_parts, pending_sep)
+        pending_sep = nil
+      end
       table.insert(virt_parts, { r.text, r.hl })
+    else
+      pending_sep = nil
     end
   end
   return virt_parts
@@ -552,6 +563,8 @@ local function setup_highlights()
   vim.api.nvim_set_hl(0, 'PendingBlocked', { link = 'DiagnosticError', default = true })
   vim.api.nvim_set_hl(0, 'PendingRecur', { link = 'DiagnosticInfo', default = true })
   vim.api.nvim_set_hl(0, 'PendingFilter', { link = 'DiagnosticWarn', default = true })
+  vim.api.nvim_set_hl(0, 'PendingForge', { link = 'DiagnosticInfo', default = true })
+  vim.api.nvim_set_hl(0, 'PendingForgeClosed', { link = 'Comment', default = true })
 end
 
 ---@return string

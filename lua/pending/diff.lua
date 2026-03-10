@@ -1,4 +1,5 @@
 local config = require('pending.config')
+local forge = require('pending.forge')
 local parse = require('pending.parse')
 
 ---@class pending.ParsedEntry
@@ -11,6 +12,7 @@ local parse = require('pending.parse')
 ---@field due? string
 ---@field rec? string
 ---@field rec_mode? string
+---@field forge_ref? pending.ForgeRef
 ---@field lnum integer
 
 ---@class pending.diff
@@ -55,6 +57,8 @@ function M.parse_buffer(lines)
       end
       local description, metadata = parse.body(stripped)
       if description and description ~= '' then
+        local refs = forge.find_refs(description)
+        local forge_ref = refs[1] and refs[1].ref or nil
         table.insert(result, {
           type = 'task',
           id = id and tonumber(id) or nil,
@@ -65,6 +69,7 @@ function M.parse_buffer(lines)
           due = metadata.due,
           rec = metadata.rec,
           rec_mode = metadata.rec_mode,
+          forge_ref = forge_ref,
           lnum = i,
         })
       end
@@ -113,6 +118,7 @@ function M.apply(lines, s, hidden_ids)
           recur = entry.rec,
           recur_mode = entry.rec_mode,
           order = order_counter,
+          _extra = entry.forge_ref and { _forge_ref = entry.forge_ref } or nil,
         })
       else
         seen_ids[entry.id] = true
@@ -147,6 +153,13 @@ function M.apply(lines, s, hidden_ids)
             changed = true
           end
         end
+        if entry.forge_ref ~= nil then
+          if not task._extra then
+            task._extra = {}
+          end
+          task._extra._forge_ref = entry.forge_ref
+          changed = true
+        end
         if entry.status and task.status ~= entry.status then
           task.status = entry.status
           if entry.status == 'done' then
@@ -173,6 +186,7 @@ function M.apply(lines, s, hidden_ids)
         recur = entry.rec,
         recur_mode = entry.rec_mode,
         order = order_counter,
+        _extra = entry.forge_ref and { _forge_ref = entry.forge_ref } or nil,
       })
     end
 

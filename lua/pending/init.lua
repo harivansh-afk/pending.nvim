@@ -189,6 +189,8 @@ function M.open()
   local bufnr = buffer.open()
   M._setup_autocmds(bufnr)
   M._setup_buf_mappings(bufnr)
+  local forge = require('pending.forge')
+  forge.refresh(s)
   return bufnr
 end
 

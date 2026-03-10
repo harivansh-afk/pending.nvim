@@ -1,5 +1,12 @@
 local config = require('pending.config')
+local forge = require('pending.forge')
 local parse = require('pending.parse')
+
+---@class pending.ForgeLineMeta
+---@field ref pending.ForgeRef
+---@field cache? pending.ForgeCache
+---@field col_start integer
+---@field col_end integer
 
 ---@class pending.LineMeta
 ---@field type 'task'|'header'|'blank'|'filter'
@@ -12,6 +19,9 @@ local parse = require('pending.parse')
 ---@field show_category? boolean
 ---@field priority? integer
 ---@field recur? string
+---@field forge_ref? pending.ForgeRef
+---@field forge_cache? pending.ForgeCache
+---@field forge_spans? pending.ForgeLineMeta[]
 
 ---@class pending.views
 local M = {}
@@ -39,6 +49,27 @@ local function format_due(due)
     formatted = formatted .. ' ' .. hh .. ':' .. mm
   end
   return formatted
+end
+
+---@param task pending.Task
+---@param prefix_len integer
+---@return pending.ForgeLineMeta[]?
+local function compute_forge_spans(task, prefix_len)
+  local refs = forge.find_refs(task.description)
+  if #refs == 0 then
+    return nil
+  end
+  local cache = task._extra and task._extra._forge_cache or nil
+  local spans = {}
+  for _, r in ipairs(refs) do
+    table.insert(spans, {
+      ref = r.ref,
+      cache = cache,
+      col_start = prefix_len + r.start_byte,
+      col_end = prefix_len + r.end_byte,
+    })
+  end
+  return spans
 end
 
 ---@type table<string, integer>
@@ -176,6 +207,7 @@ function M.category_view(tasks)
       local prefix = '/' .. task.id .. '/'
       local state = state_char(task)
       local line = prefix .. '- [' .. state .. '] ' .. task.description
+      local prefix_len = #prefix + #('- [' .. state .. '] ')
       table.insert(lines, line)
       table.insert(meta, {
         type = 'task',
@@ -187,6 +219,9 @@ function M.category_view(tasks)
         priority = task.priority,
         overdue = task.status ~= 'done' and task.due ~= nil and parse.is_overdue(task.due) or nil,
         recur = task.recur,
+        forge_ref = task._extra and task._extra._forge_ref or nil,
+        forge_cache = task._extra and task._extra._forge_cache or nil,
+        forge_spans = compute_forge_spans(task, prefix_len),
       })
     end
   end
@@ -227,6 +262,7 @@ function M.priority_view(tasks)
     local prefix = '/' .. task.id .. '/'
     local state = task.status == 'done' and 'x' or (task.priority > 0 and '!' or ' ')
     local line = prefix .. '- [' .. state .. '] ' .. task.description
+    local prefix_len = #prefix + #('- [' .. state .. '] ')
     table.insert(lines, line)
     table.insert(meta, {
       type = 'task',
@@ -239,6 +275,9 @@ function M.priority_view(tasks)
       overdue = task.status ~= 'done' and task.due ~= nil and parse.is_overdue(task.due) or nil,
       show_category = true,
       recur = task.recur,
+      forge_ref = task._extra and task._extra._forge_ref or nil,
+      forge_cache = task._extra and task._extra._forge_cache or nil,
+      forge_spans = compute_forge_spans(task, prefix_len),
     })
   end
 

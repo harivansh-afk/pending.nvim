@@ -23,6 +23,7 @@ https://github.com/user-attachments/assets/f3898ecb-ec95-43fe-a71f-9c9f49628ba9
 - Google Tasks bidirectional sync via OAuth PKCE
 - S3 whole-store sync via AWS CLI with cross-device merge
 - Auto-authentication: sync actions trigger auth flows automatically
+- Forge links: reference GitHub/GitLab/Codeberg issues and PRs inline
 
 ## Requirements
 
