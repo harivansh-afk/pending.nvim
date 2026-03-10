@@ -374,6 +374,64 @@ describe('s3', function()
     end)
   end)
 
+  describe('ensure_credentials', function()
+    it('returns true on valid credentials', function()
+      util.system = function(args)
+        if vim.tbl_contains(args, 'get-caller-identity') then
+          return { code = 0, stdout = '{"Account":"123"}', stderr = '' }
+        end
+        return { code = 0, stdout = '', stderr = '' }
+      end
+      assert.is_true(s3._ensure_credentials())
+    end)
+
+    it('returns false on missing credentials', function()
+      util.system = function()
+        return { code = 1, stdout = '', stderr = 'Unable to locate credentials' }
+      end
+      local msg
+      local orig_notify = vim.notify
+      vim.notify = function(m, level)
+        if level == vim.log.levels.ERROR then
+          msg = m
+        end
+      end
+      assert.is_false(s3._ensure_credentials())
+      vim.notify = orig_notify
+      assert.truthy(msg and msg:find('no AWS credentials'))
+    end)
+
+    it('retries SSO login on expired session', function()
+      local calls = {}
+      util.system = function(args)
+        if vim.tbl_contains(args, 'get-caller-identity') then
+          return { code = 1, stdout = '', stderr = 'Error: SSO session expired' }
+        end
+        if vim.tbl_contains(args, 'sso') then
+          table.insert(calls, 'sso-login')
+          return { code = 0, stdout = '', stderr = '' }
+        end
+        return { code = 0, stdout = '', stderr = '' }
+      end
+      assert.is_true(s3._ensure_credentials())
+      assert.equals(1, #calls)
+      assert.equals('sso-login', calls[1])
+    end)
+
+    it('returns false when SSO login fails', function()
+      util.system = function(args)
+        if vim.tbl_contains(args, 'get-caller-identity') then
+          return { code = 1, stdout = '', stderr = 'SSO token expired' }
+        end
+        if vim.tbl_contains(args, 'sso') then
+          return { code = 1, stdout = '', stderr = 'login failed' }
+        end
+        return { code = 0, stdout = '', stderr = '' }
+      end
+      assert.is_false(s3._ensure_credentials())
+    end)
+  end)
+
   describe('push', function()
     it('uploads store to S3', function()
       local s = pending.store()
@@ -383,6 +441,9 @@ describe('s3', function()
 
       local captured_args
       util.system = function(args)
+        if vim.tbl_contains(args, 'get-caller-identity') then
+          return { code = 0, stdout = '{"Account":"123"}', stderr = '' }
+        end
         if vim.tbl_contains(args, 's3') then
           captured_args = args
           return { code = 0, stdout = '', stderr = '' }
@@ -404,6 +465,13 @@ describe('s3', function()
       package.loaded['pending.sync.s3'] = nil
       pending = require('pending')
       s3 = require('pending.sync.s3')
+
+      util.system = function(args)
+        if vim.tbl_contains(args, 'get-caller-identity') then
+          return { code = 0, stdout = '{"Account":"123"}', stderr = '' }
+        end
+        return { code = 0, stdout = '', stderr = '' }
+      end
 
       local msg
       local orig_notify = vim.notify
