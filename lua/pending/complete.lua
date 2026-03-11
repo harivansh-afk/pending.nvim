@@ -194,9 +194,15 @@ function M.omnifunc(findstart, base)
           local key = ref.owner .. '/' .. ref.repo
           if not seen[key] then
             seen[key] = true
-            local word = key .. '#'
-            if base == '' or word:sub(1, #base) == base then
-              table.insert(matches, { word = word, menu = '[' .. source .. ']' })
+            local word_num = key .. '#'
+            if base == '' or word_num:sub(1, #base) == base then
+              table.insert(matches, { word = word_num, menu = '[' .. source .. ']' })
+            end
+            if base == '' or key:sub(1, #base) == base then
+              table.insert(
+                matches,
+                { word = key, menu = '[' .. source .. ']', info = 'Bare repo link' }
+              )
             end
           end
         end
