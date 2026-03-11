@@ -186,9 +186,9 @@ describe('forge', function()
     end)
   end)
 
-  describe('_api_url', function()
-    it('builds GitHub API URL', function()
-      local url = forge._api_url({
+  describe('_api_args', function()
+    it('builds GitHub CLI args', function()
+      local args = forge._api_args({
         forge = 'github',
         owner = 'user',
         repo = 'repo',
@@ -196,11 +196,11 @@ describe('forge', function()
         number = 42,
         url = '',
       })
-      assert.equals('https://api.github.com/repos/user/repo/issues/42', url)
+      assert.same({ 'gh', 'api', '/repos/user/repo/issues/42' }, args)
     end)
 
-    it('builds GitLab API URL for issue', function()
-      local url = forge._api_url({
+    it('builds GitLab CLI args for issue', function()
+      local args = forge._api_args({
         forge = 'gitlab',
         owner = 'group',
         repo = 'project',
@@ -208,11 +208,11 @@ describe('forge', function()
         number = 15,
         url = '',
       })
-      assert.equals('https://gitlab.com/api/v4/projects/group%2Fproject/issues/15', url)
+      assert.same({ 'glab', 'api', '/projects/group%2Fproject/issues/15' }, args)
     end)
 
-    it('builds GitLab API URL for merge request', function()
-      local url = forge._api_url({
+    it('builds GitLab CLI args for merge request', function()
+      local args = forge._api_args({
         forge = 'gitlab',
         owner = 'group',
         repo = 'project',
@@ -220,11 +220,11 @@ describe('forge', function()
         number = 5,
         url = '',
       })
-      assert.equals('https://gitlab.com/api/v4/projects/group%2Fproject/merge_requests/5', url)
+      assert.same({ 'glab', 'api', '/projects/group%2Fproject/merge_requests/5' }, args)
     end)
 
-    it('builds Codeberg API URL', function()
-      local url = forge._api_url({
+    it('builds Codeberg CLI args', function()
+      local args = forge._api_args({
         forge = 'codeberg',
         owner = 'user',
         repo = 'repo',
@@ -232,7 +232,7 @@ describe('forge', function()
         number = 3,
         url = '',
       })
-      assert.equals('https://codeberg.org/api/v1/repos/user/repo/issues/3', url)
+      assert.same({ 'tea', 'api', '/repos/user/repo/issues/3' }, args)
     end)
   end)
 
@@ -313,6 +313,81 @@ describe('forge parse.body integration', function()
     local desc, meta = parse.body('Fix the gh: prefix handling')
     assert.equals('Fix the gh: prefix handling', desc)
     assert.is_nil(meta.forge_ref)
+  end)
+end)
+
+describe('forge registry', function()
+  it('backends() returns all registered backends', function()
+    local backends = forge.backends()
+    assert.is_true(#backends >= 3)
+    local names = {}
+    for _, b in ipairs(backends) do
+      names[b.name] = true
+    end
+    assert.is_true(names['github'])
+    assert.is_true(names['gitlab'])
+    assert.is_true(names['codeberg'])
+  end)
+
+  it('register() with custom backend resolves URLs', function()
+    local custom = forge.gitea_backend({
+      name = 'mygitea',
+      shorthand = 'mg',
+      default_host = 'gitea.example.com',
+    })
+    forge.register(custom)
+
+    local ref = forge.parse_ref('https://gitea.example.com/alice/proj/issues/7')
+    assert.is_not_nil(ref)
+    assert.equals('mygitea', ref.forge)
+    assert.equals('alice', ref.owner)
+    assert.equals('proj', ref.repo)
+    assert.equals('issue', ref.type)
+    assert.equals(7, ref.number)
+  end)
+
+  it('register() with custom shorthand resolves', function()
+    local ref = forge._parse_shorthand('mg:alice/proj#7')
+    assert.is_not_nil(ref)
+    assert.equals('mygitea', ref.forge)
+    assert.equals('alice', ref.owner)
+    assert.equals('proj', ref.repo)
+    assert.equals(7, ref.number)
+  end)
+
+  it('_api_args dispatches to custom backend', function()
+    local args = forge._api_args({
+      forge = 'mygitea',
+      owner = 'alice',
+      repo = 'proj',
+      type = 'issue',
+      number = 7,
+      url = '',
+    })
+    assert.same({ 'tea', 'api', '/repos/alice/proj/issues/7' }, args)
+  end)
+
+  it('gitea_backend() creates a working backend', function()
+    local b = forge.gitea_backend({
+      name = 'forgejo',
+      shorthand = 'fj',
+      default_host = 'forgejo.example.com',
+      cli = 'forgejo-cli',
+      auth_cmd = 'forgejo-cli login',
+    })
+    assert.equals('forgejo', b.name)
+    assert.equals('fj', b.shorthand)
+    assert.equals('forgejo-cli', b.cli)
+
+    local ref = b:parse_url('https://forgejo.example.com/bob/repo/pulls/3')
+    assert.is_nil(ref)
+
+    forge.register(b)
+    ref = b:parse_url('https://forgejo.example.com/bob/repo/pulls/3')
+    assert.is_not_nil(ref)
+    assert.equals('forgejo', ref.forge)
+    assert.equals('pull_request', ref.type)
+    assert.equals(3, ref.number)
   end)
 end)
 

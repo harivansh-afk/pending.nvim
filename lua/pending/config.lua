@@ -34,16 +34,14 @@
 ---@field region? string
 
 ---@class pending.ForgeInstanceConfig
----@field token? string
 ---@field icon? string
 ---@field issue_format? string
 ---@field instances? string[]
 
 ---@class pending.ForgeConfig
 ---@field auto_close? boolean
----@field github? pending.ForgeInstanceConfig
----@field gitlab? pending.ForgeInstanceConfig
----@field codeberg? pending.ForgeInstanceConfig
+---@field warn_missing_cli? boolean
+---@field [string] pending.ForgeInstanceConfig
 
 ---@class pending.SyncConfig
 ---@field remote_delete? boolean
@@ -156,6 +154,7 @@ local defaults = {
   sync = {},
   forge = {
     auto_close = false,
+    warn_missing_cli = true,
     github = {
       icon = '',
       issue_format = '%i %o/%r#%n',

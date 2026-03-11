@@ -46,6 +46,16 @@ function M.check()
     end
   end
 
+  vim.health.start('pending.nvim: forge')
+  local forge = require('pending.forge')
+  for _, backend in ipairs(forge.backends()) do
+    if vim.fn.executable(backend.cli) == 1 then
+      vim.health.ok(('%s found'):format(backend.cli))
+    else
+      vim.health.warn(('%s not found — run `%s`'):format(backend.cli, backend.auth_cmd))
+    end
+  end
+
   local sync_paths = vim.fn.globpath(vim.o.runtimepath, 'lua/pending/sync/*.lua', false, true)
   if #sync_paths == 0 then
     vim.health.info('No sync backends found')

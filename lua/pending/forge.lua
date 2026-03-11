@@ -2,7 +2,7 @@ local config = require('pending.config')
 local log = require('pending.log')
 
 ---@class pending.ForgeRef
----@field forge 'github'|'gitlab'|'codeberg'
+---@field forge string
 ---@field owner string
 ---@field repo string
 ---@field type 'issue'|'pull_request'|'merge_request'
@@ -15,29 +15,66 @@ local log = require('pending.log')
 ---@field labels? string[]
 ---@field fetched_at string
 
+---@class pending.ForgeBackend
+---@field name string
+---@field shorthand string
+---@field default_host string
+---@field cli string
+---@field auth_cmd string
+---@field default_icon string
+---@field default_issue_format string
+---@field _warned boolean
+---@field parse_url fun(self: pending.ForgeBackend, url: string): pending.ForgeRef?
+---@field api_args fun(self: pending.ForgeBackend, ref: pending.ForgeRef): string[]
+---@field parse_state fun(self: pending.ForgeBackend, decoded: table): 'open'|'closed'|'merged'
+
 ---@class pending.forge
 local M = {}
 
----@type table<string, string>
-local FORGE_HOSTS = {
-  ['github.com'] = 'github',
-  ['gitlab.com'] = 'gitlab',
-  ['codeberg.org'] = 'codeberg',
-}
+---@type pending.ForgeBackend[]
+local _backends = {}
 
----@type table<string, string>
-local FORGE_API_BASE = {
-  github = 'https://api.github.com',
-  gitlab = 'https://gitlab.com',
-  codeberg = 'https://codeberg.org',
-}
+---@type table<string, pending.ForgeBackend>
+local _by_name = {}
 
----@type table<string, string>
-local SHORTHAND_PREFIX = {
-  gh = 'github',
-  gl = 'gitlab',
-  cb = 'codeberg',
-}
+---@type table<string, pending.ForgeBackend>
+local _by_shorthand = {}
+
+---@type table<string, pending.ForgeBackend>
+local _by_host = {}
+
+---@type boolean
+local _instances_resolved = false
+
+---@param backend pending.ForgeBackend
+---@return nil
+function M.register(backend)
+  backend._warned = false
+  table.insert(_backends, backend)
+  _by_name[backend.name] = backend
+  _by_shorthand[backend.shorthand] = backend
+  _by_host[backend.default_host] = backend
+  _instances_resolved = false
+end
+
+---@return pending.ForgeBackend[]
+function M.backends()
+  return _backends
+end
+
+local function _ensure_instances()
+  if _instances_resolved then
+    return
+  end
+  _instances_resolved = true
+  local cfg = config.get().forge or {}
+  for _, backend in ipairs(_backends) do
+    local forge_cfg = cfg[backend.name] or {}
+    for _, inst in ipairs(forge_cfg.instances or {}) do
+      _by_host[inst] = backend
+    end
+  end
+end
 
 ---@param token string
 ---@return pending.ForgeRef?
@@ -46,8 +83,8 @@ function M._parse_shorthand(token)
   if not prefix then
     return nil
   end
-  local forge = SHORTHAND_PREFIX[prefix]
-  if not forge then
+  local backend = _by_shorthand[prefix]
+  if not backend then
     return nil
   end
   local owner, repo, number = rest:match('^([%w%.%-_]+)/([%w%.%-_]+)#(%d+)$')
@@ -55,12 +92,9 @@ function M._parse_shorthand(token)
     return nil
   end
   local num = tonumber(number) --[[@as integer]]
-  local host = forge == 'github' and 'github.com'
-    or forge == 'gitlab' and 'gitlab.com'
-    or 'codeberg.org'
-  local url = 'https://' .. host .. '/' .. owner .. '/' .. repo .. '/issues/' .. num
+  local url = 'https://' .. backend.default_host .. '/' .. owner .. '/' .. repo .. '/issues/' .. num
   return {
-    forge = forge,
+    forge = backend.name,
     owner = owner,
     repo = repo,
     type = 'issue',
@@ -72,115 +106,31 @@ end
 ---@param url string
 ---@return pending.ForgeRef?
 function M._parse_github_url(url)
-  local host, owner, repo, kind, number =
-    url:match('^https?://([^/]+)/([%w%.%-_]+)/([%w%.%-_]+)/(%a+)/(%d+)$')
-  if not host then
+  local backend = _by_name['github']
+  if not backend then
     return nil
   end
-  if kind ~= 'issues' and kind ~= 'pull' then
-    return nil
-  end
-  local forge_name = FORGE_HOSTS[host]
-  if not forge_name then
-    local cfg = config.get().forge or {}
-    local gh_cfg = cfg.github or {}
-    for _, inst in ipairs(gh_cfg.instances or {}) do
-      if host == inst then
-        forge_name = 'github'
-        break
-      end
-    end
-  end
-  if forge_name ~= 'github' then
-    return nil
-  end
-  local num = tonumber(number) --[[@as integer]]
-  local ref_type = kind == 'pull' and 'pull_request' or 'issue'
-  return {
-    forge = 'github',
-    owner = owner,
-    repo = repo,
-    type = ref_type,
-    number = num,
-    url = url,
-  }
+  return backend:parse_url(url)
 end
 
 ---@param url string
 ---@return pending.ForgeRef?
 function M._parse_gitlab_url(url)
-  local host, path, kind, number = url:match('^https?://([^/]+)/(.+)/%-/([%w_]+)/(%d+)$')
-  if not host then
+  local backend = _by_name['gitlab']
+  if not backend then
     return nil
   end
-  if kind ~= 'issues' and kind ~= 'merge_requests' then
-    return nil
-  end
-  local forge_name = FORGE_HOSTS[host]
-  if not forge_name then
-    local cfg = config.get().forge or {}
-    local gl_cfg = cfg.gitlab or {}
-    for _, inst in ipairs(gl_cfg.instances or {}) do
-      if host == inst then
-        forge_name = 'gitlab'
-        break
-      end
-    end
-  end
-  if forge_name ~= 'gitlab' then
-    return nil
-  end
-  local owner, repo = path:match('^(.+)/([^/]+)$')
-  if not owner then
-    return nil
-  end
-  local num = tonumber(number) --[[@as integer]]
-  local ref_type = kind == 'merge_requests' and 'merge_request' or 'issue'
-  return {
-    forge = 'gitlab',
-    owner = owner,
-    repo = repo,
-    type = ref_type,
-    number = num,
-    url = url,
-  }
+  return backend:parse_url(url)
 end
 
 ---@param url string
 ---@return pending.ForgeRef?
 function M._parse_codeberg_url(url)
-  local host, owner, repo, kind, number =
-    url:match('^https?://([^/]+)/([%w%.%-_]+)/([%w%.%-_]+)/(%a+)/(%d+)$')
-  if not host then
+  local backend = _by_name['codeberg']
+  if not backend then
     return nil
   end
-  if kind ~= 'issues' and kind ~= 'pulls' then
-    return nil
-  end
-  local forge_name = FORGE_HOSTS[host]
-  if not forge_name then
-    local cfg = config.get().forge or {}
-    local cb_cfg = cfg.codeberg or {}
-    for _, inst in ipairs(cb_cfg.instances or {}) do
-      if host == inst then
-        forge_name = 'codeberg'
-        break
-      end
-    end
-  end
-  if forge_name ~= 'codeberg' then
-    return nil
-  end
-  local num = tonumber(number) --[[@as integer]]
-  local ref_type = kind == 'pulls' and 'pull_request' or 'issue'
-  return {
-    forge = 'codeberg',
-    owner = owner,
-    repo = repo,
-    type = ref_type,
-    number = num,
-    url = url,
-  }
+  return backend:parse_url(url)
 end
 
 ---@param token string
@@ -193,7 +143,16 @@ function M.parse_ref(token)
   if not token:match('^https?://') then
     return nil
   end
-  return M._parse_github_url(token) or M._parse_gitlab_url(token) or M._parse_codeberg_url(token)
+  _ensure_instances()
+  local host = token:match('^https?://([^/]+)')
+  if not host then
+    return nil
+  end
+  local backend = _by_host[host]
+  if not backend then
+    return nil
+  end
+  return backend:parse_url(token)
 end
 
 ---@class pending.ForgeSpan
@@ -230,38 +189,13 @@ function M.find_refs(text)
 end
 
 ---@param ref pending.ForgeRef
----@return string
-function M._api_url(ref)
-  if ref.forge == 'github' then
-    return FORGE_API_BASE.github
-      .. '/repos/'
-      .. ref.owner
-      .. '/'
-      .. ref.repo
-      .. '/issues/'
-      .. ref.number
-  elseif ref.forge == 'gitlab' then
-    local encoded = (ref.owner .. '/' .. ref.repo):gsub('/', '%%2F')
-    local endpoint = ref.type == 'merge_request' and 'merge_requests' or 'issues'
-    return FORGE_API_BASE.gitlab
-      .. '/api/v4/projects/'
-      .. encoded
-      .. '/'
-      .. endpoint
-      .. '/'
-      .. ref.number
-  else
-    local endpoint = ref.type == 'pull_request' and 'pulls' or 'issues'
-    return FORGE_API_BASE.codeberg
-      .. '/api/v1/repos/'
-      .. ref.owner
-      .. '/'
-      .. ref.repo
-      .. '/'
-      .. endpoint
-      .. '/'
-      .. ref.number
+---@return string[]
+function M._api_args(ref)
+  local backend = _by_name[ref.forge]
+  if not backend then
+    return {}
   end
+  return backend:api_args(ref)
 end
 
 ---@param ref pending.ForgeRef
@@ -271,8 +205,11 @@ end
 function M.format_label(ref, cache)
   local cfg = config.get().forge or {}
   local forge_cfg = cfg[ref.forge] or {}
-  local fmt = forge_cfg.issue_format or '%i %o/%r#%n'
-  local icon = forge_cfg.icon or ''
+  local backend = _by_name[ref.forge]
+  local default_icon = backend and backend.default_icon or ''
+  local default_fmt = backend and backend.default_issue_format or '%i %o/%r#%n'
+  local fmt = forge_cfg.issue_format or default_fmt
+  local icon = forge_cfg.icon or default_icon
   local text = fmt
     :gsub('%%i', icon)
     :gsub('%%o', ref.owner)
@@ -287,49 +224,22 @@ function M.format_label(ref, cache)
   return text, hl
 end
 
----@param forge string
----@return string?
-function M.get_token(forge)
-  local cfg = config.get().forge or {}
-  local forge_cfg = cfg[forge] or {}
-  if forge_cfg.token then
-    return forge_cfg.token
-  end
-  if forge == 'github' then
-    local result = vim.fn.system({ 'gh', 'auth', 'token' })
-    if vim.v.shell_error == 0 and result and result ~= '' then
-      return vim.trim(result)
-    end
-  elseif forge == 'gitlab' then
-    local result = vim.fn.system({ 'glab', 'auth', 'token' })
-    if vim.v.shell_error == 0 and result and result ~= '' then
-      return vim.trim(result)
-    end
-  end
-  return nil
-end
-
 ---@param ref pending.ForgeRef
 ---@param callback fun(cache: pending.ForgeCache?)
 function M.fetch_metadata(ref, callback)
-  local token = M.get_token(ref.forge)
-  local url = M._api_url(ref)
-  local args = { 'curl', '-s', '-L' }
-  if token then
-    table.insert(args, '-H')
-    if ref.forge == 'gitlab' then
-      table.insert(args, 'PRIVATE-TOKEN: ' .. token)
-    else
-      table.insert(args, 'Authorization: Bearer ' .. token)
-    end
-  end
-  table.insert(args, '-H')
-  table.insert(args, 'Accept: application/json')
-  table.insert(args, url)
+  local args = M._api_args(ref)
 
   vim.system(args, { text = true }, function(result)
     if result.code ~= 0 or not result.stdout or result.stdout == '' then
       vim.schedule(function()
+        local forge_cfg = config.get().forge or {}
+        local backend = _by_name[ref.forge]
+        if backend and forge_cfg.warn_missing_cli ~= false and not backend._warned then
+          backend._warned = true
+          log.warn(
+            ('%s not found or not authenticated — run `%s`'):format(backend.cli, backend.auth_cmd)
+          )
+        end
         callback(nil)
       end)
       return
@@ -341,24 +251,8 @@ function M.fetch_metadata(ref, callback)
       end)
       return
     end
-    local state = 'open'
-    if ref.forge == 'github' then
-      if decoded.pull_request and decoded.pull_request.merged_at then
-        state = 'merged'
-      elseif decoded.state == 'closed' then
-        state = 'closed'
-      end
-    elseif ref.forge == 'gitlab' then
-      if decoded.state == 'merged' then
-        state = 'merged'
-      elseif decoded.state == 'closed' then
-        state = 'closed'
-      end
-    else
-      if decoded.state == 'closed' then
-        state = 'closed'
-      end
-    end
+    local backend = _by_name[ref.forge]
+    local state = backend and backend:parse_state(decoded) or 'open'
     local labels = {}
     if decoded.labels then
       for _, label in ipairs(decoded.labels) do
@@ -433,5 +327,212 @@ function M.refresh(s)
     log.info('No linked tasks to refresh.')
   end
 end
+
+---@param opts {name: string, shorthand: string, default_host: string, cli?: string, auth_cmd?: string, default_icon?: string, default_issue_format?: string}
+---@return pending.ForgeBackend
+function M.gitea_backend(opts)
+  return {
+    name = opts.name,
+    shorthand = opts.shorthand,
+    default_host = opts.default_host,
+    cli = opts.cli or 'tea',
+    auth_cmd = opts.auth_cmd or 'tea login add',
+    default_icon = opts.default_icon or '',
+    default_issue_format = opts.default_issue_format or '%i %o/%r#%n',
+    _warned = false,
+    parse_url = function(self, url)
+      _ensure_instances()
+      local host, owner, repo, kind, number =
+        url:match('^https?://([^/]+)/([%w%.%-_]+)/([%w%.%-_]+)/(%a+)/(%d+)$')
+      if not host then
+        return nil
+      end
+      if kind ~= 'issues' and kind ~= 'pulls' then
+        return nil
+      end
+      if _by_host[host] ~= self then
+        return nil
+      end
+      local num = tonumber(number) --[[@as integer]]
+      local ref_type = kind == 'pulls' and 'pull_request' or 'issue'
+      return {
+        forge = self.name,
+        owner = owner,
+        repo = repo,
+        type = ref_type,
+        number = num,
+        url = url,
+      }
+    end,
+    api_args = function(self, ref)
+      local endpoint = ref.type == 'pull_request' and 'pulls' or 'issues'
+      return {
+        self.cli,
+        'api',
+        '/repos/' .. ref.owner .. '/' .. ref.repo .. '/' .. endpoint .. '/' .. ref.number,
+      }
+    end,
+    parse_state = function(_, decoded)
+      if decoded.state == 'closed' then
+        return 'closed'
+      end
+      return 'open'
+    end,
+  }
+end
+
+M.register({
+  name = 'github',
+  shorthand = 'gh',
+  default_host = 'github.com',
+  cli = 'gh',
+  auth_cmd = 'gh auth login',
+  default_icon = '',
+  default_issue_format = '%i %o/%r#%n',
+  _warned = false,
+  parse_url = function(self, url)
+    _ensure_instances()
+    local host, owner, repo, kind, number =
+      url:match('^https?://([^/]+)/([%w%.%-_]+)/([%w%.%-_]+)/(%a+)/(%d+)$')
+    if not host then
+      return nil
+    end
+    if kind ~= 'issues' and kind ~= 'pull' then
+      return nil
+    end
+    if _by_host[host] ~= self then
+      return nil
+    end
+    local num = tonumber(number) --[[@as integer]]
+    local ref_type = kind == 'pull' and 'pull_request' or 'issue'
+    return {
+      forge = 'github',
+      owner = owner,
+      repo = repo,
+      type = ref_type,
+      number = num,
+      url = url,
+    }
+  end,
+  api_args = function(_, ref)
+    return {
+      'gh',
+      'api',
+      '/repos/' .. ref.owner .. '/' .. ref.repo .. '/issues/' .. ref.number,
+    }
+  end,
+  parse_state = function(_, decoded)
+    if decoded.pull_request and decoded.pull_request.merged_at then
+      return 'merged'
+    elseif decoded.state == 'closed' then
+      return 'closed'
+    end
+    return 'open'
+  end,
+})
+
+M.register({
+  name = 'gitlab',
+  shorthand = 'gl',
+  default_host = 'gitlab.com',
+  cli = 'glab',
+  auth_cmd = 'glab auth login',
+  default_icon = '',
+  default_issue_format = '%i %o/%r#%n',
+  _warned = false,
+  parse_url = function(self, url)
+    _ensure_instances()
+    local host, path, kind, number = url:match('^https?://([^/]+)/(.+)/%-/([%w_]+)/(%d+)$')
+    if not host then
+      return nil
+    end
+    if kind ~= 'issues' and kind ~= 'merge_requests' then
+      return nil
+    end
+    if _by_host[host] ~= self then
+      return nil
+    end
+    local owner, repo = path:match('^(.+)/([^/]+)$')
+    if not owner then
+      return nil
+    end
+    local num = tonumber(number) --[[@as integer]]
+    local ref_type = kind == 'merge_requests' and 'merge_request' or 'issue'
+    return {
+      forge = 'gitlab',
+      owner = owner,
+      repo = repo,
+      type = ref_type,
+      number = num,
+      url = url,
+    }
+  end,
+  api_args = function(_, ref)
+    local encoded = (ref.owner .. '/' .. ref.repo):gsub('/', '%%2F')
+    local endpoint = ref.type == 'merge_request' and 'merge_requests' or 'issues'
+    return {
+      'glab',
+      'api',
+      '/projects/' .. encoded .. '/' .. endpoint .. '/' .. ref.number,
+    }
+  end,
+  parse_state = function(_, decoded)
+    if decoded.state == 'merged' then
+      return 'merged'
+    elseif decoded.state == 'closed' then
+      return 'closed'
+    end
+    return 'open'
+  end,
+})
+
+M.register({
+  name = 'codeberg',
+  shorthand = 'cb',
+  default_host = 'codeberg.org',
+  cli = 'tea',
+  auth_cmd = 'tea login add',
+  default_icon = '',
+  default_issue_format = '%i %o/%r#%n',
+  _warned = false,
+  parse_url = function(self, url)
+    _ensure_instances()
+    local host, owner, repo, kind, number =
+      url:match('^https?://([^/]+)/([%w%.%-_]+)/([%w%.%-_]+)/(%a+)/(%d+)$')
+    if not host then
+      return nil
+    end
+    if kind ~= 'issues' and kind ~= 'pulls' then
+      return nil
+    end
+    if _by_host[host] ~= self then
+      return nil
+    end
+    local num = tonumber(number) --[[@as integer]]
+    local ref_type = kind == 'pulls' and 'pull_request' or 'issue'
+    return {
+      forge = 'codeberg',
+      owner = owner,
+      repo = repo,
+      type = ref_type,
+      number = num,
+      url = url,
+    }
+  end,
+  api_args = function(_, ref)
+    local endpoint = ref.type == 'pull_request' and 'pulls' or 'issues'
+    return {
+      'tea',
+      'api',
+      '/repos/' .. ref.owner .. '/' .. ref.repo .. '/' .. endpoint .. '/' .. ref.number,
+    }
+  end,
+  parse_state = function(_, decoded)
+    if decoded.state == 'closed' then
+      return 'closed'
+    end
+    return 'open'
+  end,
+})
 
 return M
