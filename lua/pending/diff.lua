@@ -89,8 +89,7 @@ local function refs_equal(a, b)
   if not a or not b then
     return false
   end
-  return a.forge == b.forge and a.owner == b.owner
-    and a.repo == b.repo and a.number == b.number
+  return a.forge == b.forge and a.owner == b.owner and a.repo == b.repo and a.number == b.number
 end
 
 ---@param lines string[]

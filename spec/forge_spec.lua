@@ -330,7 +330,7 @@ describe('forge registry', function()
   end)
 
   it('register() with custom backend resolves URLs', function()
-    local custom = forge.gitea_backend({
+    local custom = forge.gitea_forge({
       name = 'mygitea',
       shorthand = 'mg',
       default_host = 'gitea.example.com',
@@ -367,8 +367,8 @@ describe('forge registry', function()
     assert.same({ 'tea', 'api', '/repos/alice/proj/issues/7' }, args)
   end)
 
-  it('gitea_backend() creates a working backend', function()
-    local b = forge.gitea_backend({
+  it('gitea_forge() creates a working backend', function()
+    local b = forge.gitea_forge({
       name = 'forgejo',
       shorthand = 'fj',
       default_host = 'forgejo.example.com',
@@ -396,7 +396,7 @@ describe('custom forge prefixes', function()
   local complete = require('pending.complete')
 
   it('parses custom-length shorthand (3+ chars)', function()
-    local custom = forge.gitea_backend({
+    local custom = forge.gitea_forge({
       name = 'customforge',
       shorthand = 'cgf',
       default_host = 'custom.example.com',
@@ -455,6 +455,32 @@ describe('custom forge prefixes', function()
       end
     end
     forge._reset_instances()
+  end)
+end)
+
+describe('is_configured', function()
+  it('returns false when vim.g.pending is nil', function()
+    vim.g.pending = nil
+    assert.is_false(forge.is_configured('github'))
+  end)
+
+  it('returns false when forge key is absent', function()
+    vim.g.pending = { forge = { close = true } }
+    assert.is_false(forge.is_configured('github'))
+    vim.g.pending = nil
+  end)
+
+  it('returns true when forge key is present', function()
+    vim.g.pending = { forge = { github = {} } }
+    assert.is_true(forge.is_configured('github'))
+    assert.is_false(forge.is_configured('gitlab'))
+    vim.g.pending = nil
+  end)
+
+  it('returns true for non-empty forge config', function()
+    vim.g.pending = { forge = { gitlab = { icon = '' } } }
+    assert.is_true(forge.is_configured('gitlab'))
+    vim.g.pending = nil
   end)
 end)
 

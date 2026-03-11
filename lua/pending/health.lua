@@ -49,7 +49,9 @@ function M.check()
   vim.health.start('pending.nvim: forge')
   local forge = require('pending.forge')
   for _, backend in ipairs(forge.backends()) do
-    if vim.fn.executable(backend.cli) == 1 then
+    if not forge.is_configured(backend.name) then
+      vim.health.info(('%s: not configured (skipped)'):format(backend.name))
+    elseif vim.fn.executable(backend.cli) == 1 then
       vim.health.ok(('%s found'):format(backend.cli))
     else
       vim.health.warn(('%s not found — run `%s`'):format(backend.cli, backend.auth_cmd))

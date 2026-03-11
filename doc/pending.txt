@@ -1525,7 +1525,9 @@ Configuration: ~
 Top-level fields: ~
     {close}             (boolean, default: false) When true, tasks linked to
                         closed/merged remote issues are automatically marked
-                        done on buffer open.
+                        done on buffer open. Only forges with an explicit
+                        per-forge key (e.g. `github = {}`) are checked;
+                        unconfigured forges are skipped entirely.
     {validate}          (boolean, default: false) When true, new or changed
                         forge refs are validated on `:w` by fetching metadata.
                         Logs a warning if the ref is not found, auth fails, or

@@ -15,6 +15,9 @@ local log = require('pending.log')
 ---@field labels? string[]
 ---@field fetched_at string
 
+---@class pending.ForgeFetchError
+---@field kind 'not_found'|'auth'|'network'
+
 ---@class pending.ForgeBackend
 ---@field name string
 ---@field shorthand string
@@ -24,7 +27,7 @@ local log = require('pending.log')
 ---@field auth_status_args string[]
 ---@field default_icon string
 ---@field default_issue_format string
----@field _warned boolean
+---@field _auth 'unknown'|'ok'|'failed'
 ---@field parse_url fun(self: pending.ForgeBackend, url: string): pending.ForgeRef?
 ---@field api_args fun(self: pending.ForgeBackend, ref: pending.ForgeRef): string[]
 ---@field parse_state fun(self: pending.ForgeBackend, decoded: table): 'open'|'closed'|'merged'
@@ -50,7 +53,7 @@ local _instances_resolved = false
 ---@param backend pending.ForgeBackend
 ---@return nil
 function M.register(backend)
-  backend._warned = false
+  backend._auth = 'unknown'
   table.insert(_backends, backend)
   _by_name[backend.name] = backend
   _by_shorthand[backend.shorthand] = backend
@@ -61,6 +64,53 @@ end
 ---@return pending.ForgeBackend[]
 function M.backends()
   return _backends
+end
+
+---@param forge_name string
+---@return boolean
+function M.is_configured(forge_name)
+  local raw = vim.g.pending
+  if not raw or not raw.forge then
+    return false
+  end
+  return raw.forge[forge_name] ~= nil
+end
+
+---@param backend pending.ForgeBackend
+---@param callback fun(ok: boolean)
+function M.check_auth(backend, callback)
+  if backend._auth == 'ok' then
+    callback(true)
+    return
+  end
+  if backend._auth == 'failed' then
+    callback(false)
+    return
+  end
+  if vim.fn.executable(backend.cli) == 0 then
+    backend._auth = 'failed'
+    local forge_cfg = config.get().forge or {}
+    if forge_cfg.warn_missing_cli ~= false then
+      log.warn(('%s not found — run `%s`'):format(backend.cli, backend.auth_cmd))
+    end
+    callback(false)
+    return
+  end
+  vim.system(backend.auth_status_args, { text = true }, function(result)
+    vim.schedule(function()
+      if result.code == 0 then
+        backend._auth = 'ok'
+        callback(true)
+      else
+        backend._auth = 'failed'
+        local forge_cfg = config.get().forge or {}
+        if forge_cfg.warn_missing_cli ~= false then
+          log.warn(('%s not authenticated — run `%s`'):format(backend.cli, backend.auth_cmd))
+        end
+        callback(false)
+      end
+    end)
+  end)
 end
 
 function M._reset_instances()
@@ -243,57 +293,28 @@ function M.format_label(ref, cache)
   return text, hl
 end
 
----@class pending.ForgeFetchError
----@field code 'not_found'|'auth'|'cli_missing'|'network'
----@field message string
-
 ---@param ref pending.ForgeRef
 ---@param callback fun(cache: pending.ForgeCache?, err: pending.ForgeFetchError?)
 function M.fetch_metadata(ref, callback)
   local args = M._api_args(ref)
-  local backend = _by_name[ref.forge]
-
-  if backend and vim.fn.executable(backend.cli) == 0 then
-    vim.schedule(function()
-      local forge_cfg = config.get().forge or {}
-      if forge_cfg.warn_missing_cli ~= false and not backend._warned then
-        backend._warned = true
-        log.warn(('%s not installed'):format(backend.cli))
-      end
-      callback(nil, { code = 'cli_missing', message = backend.cli .. ' not installed' })
-    end)
-    return
-  end
-
   vim.system(args, { text = true }, function(result)
     if result.code ~= 0 or not result.stdout or result.stdout == '' then
+      local kind = 'network'
       local stderr = result.stderr or ''
-      local err_code = 'network' ---@type 'not_found'|'auth'|'network'
       if stderr:find('404') or stderr:find('Not Found') then
-        err_code = 'not_found'
-      elseif stderr:find('401') or stderr:find('requires authentication') then
-        err_code = 'auth'
+        kind = 'not_found'
+      elseif stderr:find('401') or stderr:find('403') or stderr:find('auth') then
+        kind = 'auth'
       end
       vim.schedule(function()
-        local forge_cfg = config.get().forge or {}
-        if
-          backend
-          and forge_cfg.warn_missing_cli ~= false
-          and not backend._warned
-        then
-          backend._warned = true
-          log.warn(
-            ('%s not found or not authenticated — run `%s`'):format(backend.cli, backend.auth_cmd)
-          )
-        end
-        callback(nil, { code = err_code, message = stderr })
+        callback(nil, { kind = kind })
       end)
       return
     end
     local ok, decoded = pcall(vim.json.decode, result.stdout)
     if not ok or not decoded then
       vim.schedule(function()
-        callback(nil)
+        callback(nil, { kind = 'network' })
       end)
       return
     end
@@ -328,58 +349,105 @@ function M.refresh(s)
     return
   end
   local tasks = s:tasks()
-  local pending_fetches = 0
-  local any_changed = false
-  local any_fetched = false
+  local by_forge = {} ---@type table<string, pending.Task[]>
   for _, task in ipairs(tasks) do
     if task.status ~= 'deleted' and task._extra and task._extra._forge_ref then
-      local ref = task._extra._forge_ref --[[@as pending.ForgeRef]]
-      pending_fetches = pending_fetches + 1
-      M.fetch_metadata(ref, function(cache)
-        pending_fetches = pending_fetches - 1
-        if cache then
-          task._extra._forge_cache = cache
-          any_fetched = true
-          if
-            forge_cfg.close
-            and (cache.state == 'closed' or cache.state == 'merged')
-            and (task.status == 'pending' or task.status == 'wip' or task.status == 'blocked')
-          then
-            task.status = 'done'
-            task['end'] = os.date('!%Y-%m-%dT%H:%M:%SZ') --[[@as string]]
-            task.modified = os.date('!%Y-%m-%dT%H:%M:%SZ') --[[@as string]]
-            any_changed = true
-          end
-        else
-          task._extra._forge_cache = {
-            state = 'open',
-            fetched_at = os.date('!%Y-%m-%dT%H:%M:%SZ') --[[@as string]],
-          }
+      local fname = task._extra._forge_ref.forge
+      if not by_forge[fname] then
+        by_forge[fname] = {}
+      end
+      table.insert(by_forge[fname], task)
+    end
+  end
+  local any_work = false
+  for fname, forge_tasks in pairs(by_forge) do
+    if M.is_configured(fname) and _by_name[fname] then
+      any_work = true
+      M.check_auth(_by_name[fname], function(authed)
+        if not authed then
+          return
         end
-        if pending_fetches == 0 then
-          if any_changed then
-            s:save()
-          end
-          local buffer = require('pending.buffer')
-          if
-            (any_changed or any_fetched)
-            and buffer.bufnr()
-            and vim.api.nvim_buf_is_valid(buffer.bufnr())
-          then
-            buffer.render()
-          end
+        local remaining = #forge_tasks
+        local any_changed = false
+        local any_fetched = false
+        for _, task in ipairs(forge_tasks) do
+          local ref = task._extra._forge_ref --[[@as pending.ForgeRef]]
+          M.fetch_metadata(ref, function(cache)
+            remaining = remaining - 1
+            if cache then
+              task._extra._forge_cache = cache
+              any_fetched = true
+              if
+                (cache.state == 'closed' or cache.state == 'merged')
+                and (task.status == 'pending' or task.status == 'wip' or task.status == 'blocked')
+              then
+                task.status = 'done'
+                task['end'] = os.date('!%Y-%m-%dT%H:%M:%SZ') --[[@as string]]
+                task.modified = os.date('!%Y-%m-%dT%H:%M:%SZ') --[[@as string]]
+                any_changed = true
+              end
+            else
+              task._extra._forge_cache = {
+                state = 'open',
+                fetched_at = os.date('!%Y-%m-%dT%H:%M:%SZ') --[[@as string]],
+              }
+            end
+            if remaining == 0 then
+              if any_changed then
+                s:save()
+              end
+              local buffer = require('pending.buffer')
+              if
+                (any_changed or any_fetched)
+                and buffer.bufnr()
+                and vim.api.nvim_buf_is_valid(buffer.bufnr())
+              then
+                buffer.render()
+              end
+            end
+          end)
         end
       end)
     end
   end
-  if pending_fetches == 0 then
+  if not any_work then
     log.info('No linked tasks to refresh.')
+  end
+end
+
+---@param refs pending.ForgeRef[]
+function M.validate_refs(refs)
+  local by_forge = {} ---@type table<string, pending.ForgeRef[]>
+  for _, ref in ipairs(refs) do
+    local fname = ref.forge
+    if not by_forge[fname] then
+      by_forge[fname] = {}
+    end
+    table.insert(by_forge[fname], ref)
+  end
+  for fname, forge_refs in pairs(by_forge) do
+    if not M.is_configured(fname) or not _by_name[fname] then
+      goto continue
+    end
+    M.check_auth(_by_name[fname], function(authed)
+      if not authed then
+        return
+      end
+      for _, ref in ipairs(forge_refs) do
+        M.fetch_metadata(ref, function(_, err)
+          if err and err.kind == 'not_found' then
+            log.warn(('%s:%s/%s#%d not found'):format(ref.forge, ref.owner, ref.repo, ref.number))
+          end
+        end)
+      end
+    end)
+    ::continue::
   end
 end
 
 ---@param opts {name: string, shorthand: string, default_host: string, cli?: string, auth_cmd?: string, auth_status_args?: string[], default_icon?: string, default_issue_format?: string}
 ---@return pending.ForgeBackend
-function M.gitea_backend(opts)
+function M.gitea_forge(opts)
   return {
     name = opts.name,
     shorthand = opts.shorthand,
@@ -389,7 +457,6 @@ function M.gitea_backend(opts)
     auth_status_args = opts.auth_status_args or { opts.cli or 'tea', 'login', 'list' },
     default_icon = opts.default_icon or '',
     default_issue_format = opts.default_issue_format or '%i %o/%r#%n',
-    _warned = false,
     parse_url = function(self, url)
       _ensure_instances()
       local host, owner, repo, kind, number =
@@ -440,7 +507,6 @@ M.register({
   auth_status_args = { 'gh', 'auth', 'status' },
   default_icon = '',
   default_issue_format = '%i %o/%r#%n',
-  _warned = false,
   parse_url = function(self, url)
     _ensure_instances()
     local host, owner, repo, kind, number =
@@ -491,7 +557,6 @@ M.register({
   auth_status_args = { 'glab', 'auth', 'status' },
   default_icon = '',
   default_issue_format = '%i %o/%r#%n',
-  _warned = false,
   parse_url = function(self, url)
     _ensure_instances()
     local host, path, kind, number = url:match('^https?://([^/]+)/(.+)/%-/([%w_]+)/(%d+)$')
@@ -547,7 +612,6 @@ M.register({
   auth_status_args = { 'tea', 'login', 'list' },
   default_icon = '',
   default_issue_format = '%i %o/%r#%n',
-  _warned = false,
   parse_url = function(self, url)
     _ensure_instances()
     local host, owner, repo, kind, number =
@@ -587,32 +651,5 @@ M.register({
     return 'open'
   end,
 })
-
----@param refs pending.ForgeRef[]
-function M.validate_refs(refs)
-  local forge_cfg = config.get().forge or {}
-  if not forge_cfg.validate then
-    return
-  end
-  for _, ref in ipairs(refs) do
-    M.fetch_metadata(ref, function(_, err)
-      if err then
-        local label = ref.owner .. '/' .. ref.repo .. '#' .. ref.number
-        local backend = _by_name[ref.forge]
-        if err.code == 'not_found' then
-          log.warn(('%s not found — check owner, repo, and number'):format(label))
-        elseif err.code == 'auth' then
-          local cmd = backend and backend.auth_cmd or 'auth'
-          log.warn(('%s: not authenticated — run `%s`'):format(label, cmd))
-        elseif err.code == 'cli_missing' then
-          local cli = backend and backend.cli or 'cli'
-          log.warn(('%s: %s not installed'):format(label, cli))
-        else
-          log.warn(('%s: validation failed'):format(label))
-        end
-      end
-    end)
-  end
-end
 
 return M

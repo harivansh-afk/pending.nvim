@@ -287,9 +287,19 @@ describe('diff', function()
     end)
 
     it('returns forge refs for changed refs on existing tasks', function()
-      s:add({ description = 'Fix bug gh:user/repo#1', _extra = {
-        _forge_ref = { forge = 'github', owner = 'user', repo = 'repo', type = 'issue', number = 1, url = '' },
-      } })
+      s:add({
+        description = 'Fix bug gh:user/repo#1',
+        _extra = {
+          _forge_ref = {
+            forge = 'github',
+            owner = 'user',
+            repo = 'repo',
+            type = 'issue',
+            number = 1,
+            url = '',
+          },
+        },
+      })
       s:save()
       local lines = {
         '# Todo',
@@ -301,9 +311,19 @@ describe('diff', function()
     end)
 
     it('returns empty when forge ref is unchanged', function()
-      s:add({ description = 'Fix bug gh:user/repo#42', _extra = {
-        _forge_ref = { forge = 'github', owner = 'user', repo = 'repo', type = 'issue', number = 42, url = '' },
-      } })
+      s:add({
+        description = 'Fix bug gh:user/repo#42',
+        _extra = {
+          _forge_ref = {
+            forge = 'github',
+            owner = 'user',
+            repo = 'repo',
+            type = 'issue',
+            number = 42,
+            url = '',
+          },
+        },
+      })
       s:save()
       local lines = {
         '# Todo',
@@ -323,9 +343,19 @@ describe('diff', function()
     end)
 
     it('returns forge refs for duplicated tasks', function()
-      s:add({ description = 'Fix bug gh:user/repo#42', _extra = {
-        _forge_ref = { forge = 'github', owner = 'user', repo = 'repo', type = 'issue', number = 42, url = '' },
-      } })
+      s:add({
+        description = 'Fix bug gh:user/repo#42',
+        _extra = {
+          _forge_ref = {
+            forge = 'github',
+            owner = 'user',
+            repo = 'repo',
+            type = 'issue',
+            number = 42,
+            url = '',
+          },
+        },
+      })
       s:save()
       local lines = {
         '# Todo',
