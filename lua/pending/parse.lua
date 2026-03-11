@@ -1,4 +1,5 @@
 local config = require('pending.config')
+local forge = require('pending.forge')
 
 ---@class pending.Metadata
 ---@field due? string
@@ -543,6 +544,7 @@ function M.body(text)
   local date_pattern_strict = '^' .. vim.pesc(dk) .. ':(%d%d%d%d%-%d%d%-%d%d[T%d:]*)$'
   local date_pattern_any = '^' .. vim.pesc(dk) .. ':(.+)$'
   local rec_pattern = '^' .. vim.pesc(rk) .. ':(%S+)$'
+  local forge_indices = {}
 
   while i >= 1 do
     local token = tokens[i]
@@ -602,6 +604,9 @@ function M.body(text)
               end
               metadata.recur = raw_spec
               i = i - 1
+            elseif forge.parse_ref(token) then
+              table.insert(forge_indices, i)
+              i = i - 1
             else
               break
             end
@@ -614,6 +619,9 @@ function M.body(text)
   local desc_tokens = {}
   for j = 1, i do
     table.insert(desc_tokens, tokens[j])
+  end
+  for fi = #forge_indices, 1, -1 do
+    table.insert(desc_tokens, tokens[forge_indices[fi]])
   end
   local description = table.concat(desc_tokens, ' ')
 

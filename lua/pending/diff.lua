@@ -63,7 +63,7 @@ function M.parse_buffer(lines)
           type = 'task',
           id = id and tonumber(id) or nil,
           description = description,
-          priority = priority,
+          priority = metadata.priority or priority,
           status = status,
           category = metadata.category or current_category or config.get().default_category,
           due = metadata.due,
@@ -146,10 +146,7 @@ function M.apply(lines, s, hidden_ids)
           task.category = entry.category
           changed = true
         end
-        if entry.priority == 0 and task.priority > 0 then
-          task.priority = 0
-          changed = true
-        elseif entry.priority > 0 and task.priority == 0 then
+        if entry.priority ~= task.priority then
           task.priority = entry.priority
           changed = true
         end
