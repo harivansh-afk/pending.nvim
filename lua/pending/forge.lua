@@ -396,8 +396,10 @@ function M.refresh(s)
         if cache then
           task._extra._forge_cache = cache
           any_fetched = true
+          local forge_cfg = config.get().forge or {}
           if
-            (cache.state == 'closed' or cache.state == 'merged')
+            forge_cfg.auto_close
+            and (cache.state == 'closed' or cache.state == 'merged')
             and (task.status == 'pending' or task.status == 'wip' or task.status == 'blocked')
           then
             task.status = 'done'

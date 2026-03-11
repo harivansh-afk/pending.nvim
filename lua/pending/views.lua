@@ -19,8 +19,6 @@ local parse = require('pending.parse')
 ---@field show_category? boolean
 ---@field priority? integer
 ---@field recur? string
----@field forge_ref? pending.ForgeRef
----@field forge_cache? pending.ForgeCache
 ---@field forge_spans? pending.ForgeLineMeta[]
 
 ---@class pending.views
@@ -219,8 +217,6 @@ function M.category_view(tasks)
         priority = task.priority,
         overdue = task.status ~= 'done' and task.due ~= nil and parse.is_overdue(task.due) or nil,
         recur = task.recur,
-        forge_ref = task._extra and task._extra._forge_ref or nil,
-        forge_cache = task._extra and task._extra._forge_cache or nil,
         forge_spans = compute_forge_spans(task, prefix_len),
       })
     end

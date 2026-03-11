@@ -40,6 +40,7 @@
 ---@field instances? string[]
 
 ---@class pending.ForgeConfig
+---@field auto_close? boolean
 ---@field github? pending.ForgeInstanceConfig
 ---@field gitlab? pending.ForgeInstanceConfig
 ---@field codeberg? pending.ForgeInstanceConfig
@@ -154,18 +155,19 @@ local defaults = {
   },
   sync = {},
   forge = {
+    auto_close = false,
     github = {
-      icon = '',
+      icon = '',
       issue_format = '%i %o/%r#%n',
       instances = {},
     },
     gitlab = {
-      icon = '',
+      icon = '',
       issue_format = '%i %o/%r#%n',
       instances = {},
     },
     codeberg = {
-      icon = '',
+      icon = '',
       issue_format = '%i %o/%r#%n',
       instances = {},
     },

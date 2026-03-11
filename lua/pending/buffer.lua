@@ -379,7 +379,7 @@ end
 ---@param winid integer
 local function set_win_options(winid)
   vim.wo[winid].conceallevel = 3
-  vim.wo[winid].concealcursor = 'nc'
+  vim.wo[winid].concealcursor = 'nic'
   vim.wo[winid].winfixheight = true
 end
 
@@ -446,7 +446,7 @@ end
 
 ---@class pending.EolSegment
 ---@field type 'specifier'|'literal'
----@field key? 'c'|'r'|'d'|'l'
+---@field key? 'c'|'r'|'d'
 ---@field text? string
 
 ---@param fmt string
@@ -458,7 +458,7 @@ local function parse_eol_format(fmt)
   while pos <= len do
     if fmt:sub(pos, pos) == '%' and pos + 1 <= len then
       local key = fmt:sub(pos + 1, pos + 1)
-      if key == 'c' or key == 'r' or key == 'd' or key == 'l' then
+      if key == 'c' or key == 'r' or key == 'd' then
         table.insert(segments, { type = 'specifier', key = key })
         pos = pos + 2
       else
@@ -485,10 +485,7 @@ local function build_eol_virt(segments, m, icons)
   for i, seg in ipairs(segments) do
     if seg.type == 'specifier' then
       local text, hl
-      if seg.key == 'l' and m.forge_ref then
-        local forge = require('pending.forge')
-        text, hl = forge.format_label(m.forge_ref, m.forge_cache)
-      elseif seg.key == 'c' and m.show_category and m.category then
+      if seg.key == 'c' and m.show_category and m.category then
         text = icons.category .. ' ' .. m.category
         hl = 'PendingHeader'
       elseif seg.key == 'r' and m.recur then
