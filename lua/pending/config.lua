@@ -40,7 +40,7 @@
 ---@field shorthand? string
 
 ---@class pending.ForgeConfig
----@field auto_close? boolean
+---@field close? boolean
 ---@field warn_missing_cli? boolean
 ---@field [string] pending.ForgeInstanceConfig
 
@@ -154,7 +154,7 @@ local defaults = {
   },
   sync = {},
   forge = {
-    auto_close = false,
+    close = false,
     warn_missing_cli = true,
     github = {
       icon = '',

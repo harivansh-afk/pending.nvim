@@ -310,7 +310,7 @@ function M.refresh(s)
           any_fetched = true
           local forge_cfg = config.get().forge or {}
           if
-            forge_cfg.auto_close
+            forge_cfg.close
             and (cache.state == 'closed' or cache.state == 'merged')
             and (task.status == 'pending' or task.status == 'wip' or task.status == 'blocked')
           then
