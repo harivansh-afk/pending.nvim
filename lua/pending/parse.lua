@@ -2,9 +2,9 @@ local config = require('pending.config')
 
 ---@class pending.Metadata
 ---@field due? string
----@field cat? string
----@field rec? string
----@field rec_mode? 'scheduled'|'completion'
+---@field category? string
+---@field recur? string
+---@field recur_mode? pending.RecurMode
 ---@field priority? integer
 
 ---@class pending.parse
@@ -105,6 +105,11 @@ local function is_valid_datetime(s)
     return is_valid_date(s)
   end
   return is_valid_date(date_part) and is_valid_time(time_part)
+end
+
+---@return string
+local function category_key()
+  return config.get().category_syntax or 'cat'
 end
 
 ---@return string
@@ -531,8 +536,10 @@ function M.body(text)
 
   local metadata = {}
   local i = #tokens
+  local ck = category_key()
   local dk = date_key()
   local rk = recur_key()
+  local cat_pattern = '^' .. vim.pesc(ck) .. ':(%S+)$'
   local date_pattern_strict = '^' .. vim.pesc(dk) .. ':(%d%d%d%d%-%d%d%-%d%d[T%d:]*)$'
   local date_pattern_any = '^' .. vim.pesc(dk) .. ':(.+)$'
   local rec_pattern = '^' .. vim.pesc(rk) .. ':(%S+)$'
@@ -562,12 +569,12 @@ function M.body(text)
         metadata.due = resolved
         i = i - 1
       else
-        local cat_val = token:match('^cat:(%S+)$')
+        local cat_val = token:match(cat_pattern)
         if cat_val then
-          if metadata.cat then
+          if metadata.category then
             break
           end
-          metadata.cat = cat_val
+          metadata.category = cat_val
           i = i - 1
         else
           local pri_bangs = token:match('^%+(!+)$')
@@ -581,19 +588,19 @@ function M.body(text)
           else
             local rec_val = token:match(rec_pattern)
             if rec_val then
-              if metadata.rec then
+              if metadata.recur then
                 break
               end
               local recur = require('pending.recur')
               local raw_spec = rec_val
               if raw_spec:sub(1, 1) == '!' then
-                metadata.rec_mode = 'completion'
+                metadata.recur_mode = 'completion'
                 raw_spec = raw_spec:sub(2)
               end
               if not recur.validate(raw_spec) then
                 break
               end
-              metadata.rec = raw_spec
+              metadata.recur = raw_spec
               i = i - 1
             else
               break
@@ -624,7 +631,7 @@ function M.command_add(text)
       local rest = text:sub(#cat_prefix + 2):match('^%s*(.+)$')
       if rest then
         local desc, meta = M.body(rest)
-        meta.cat = meta.cat or cat_prefix
+        meta.category = meta.category or cat_prefix
         return desc, meta
       end
     end

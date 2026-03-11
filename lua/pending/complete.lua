@@ -136,9 +136,11 @@ function M.omnifunc(findstart, base)
     local dk = date_key()
     local rk = recur_key()
 
+    local ck = config.get().category_syntax or 'cat'
+
     local checks = {
       { vim.pesc(dk) .. ':([%S]*)$', dk },
-      { 'cat:([%S]*)$', 'cat' },
+      { vim.pesc(ck) .. ':([%S]*)$', ck },
       { vim.pesc(rk) .. ':([%S]*)$', rk },
     }
     for _, b in ipairs(forge.backends()) do
@@ -172,10 +174,10 @@ function M.omnifunc(findstart, base)
         table.insert(matches, { word = c.word, menu = '[' .. source .. ']', info = c.info })
       end
     end
-  elseif source == 'cat' then
+  elseif source == (config.get().category_syntax or 'cat') then
     for _, c in ipairs(get_categories()) do
       if base == '' or c:sub(1, #base) == base then
-        table.insert(matches, { word = c, menu = '[cat]' })
+        table.insert(matches, { word = c, menu = '[' .. source .. ']' })
       end
     end
   elseif source == rk then
@@ -190,7 +192,7 @@ function M.omnifunc(findstart, base)
       local seen = {}
       for _, task in ipairs(s:tasks()) do
         if task._extra and task._extra._forge_ref then
-          local ref = task._extra._forge_ref
+          local ref = task._extra._forge_ref --[[@as pending.ForgeRef]]
           local key = ref.owner .. '/' .. ref.repo
           if not seen[key] then
             seen[key] = true

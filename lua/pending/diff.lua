@@ -7,11 +7,11 @@ local parse = require('pending.parse')
 ---@field id? integer
 ---@field description? string
 ---@field priority? integer
----@field status? string
+---@field status? pending.TaskStatus
 ---@field category? string
 ---@field due? string
----@field rec? string
----@field rec_mode? string
+---@field recur? string
+---@field recur_mode? pending.RecurMode
 ---@field forge_ref? pending.ForgeRef
 ---@field lnum integer
 
@@ -65,10 +65,10 @@ function M.parse_buffer(lines)
           description = description,
           priority = priority,
           status = status,
-          category = metadata.cat or current_category or config.get().default_category,
+          category = metadata.category or current_category or config.get().default_category,
           due = metadata.due,
-          rec = metadata.rec,
-          rec_mode = metadata.rec_mode,
+          recur = metadata.recur,
+          recur_mode = metadata.recur_mode,
           forge_ref = forge_ref,
           lnum = i,
         })
@@ -126,8 +126,8 @@ function M.apply(lines, s, hidden_ids)
           category = entry.category,
           priority = entry.priority,
           due = entry.due,
-          recur = entry.rec,
-          recur_mode = entry.rec_mode,
+          recur = entry.recur,
+          recur_mode = entry.recur_mode,
           order = order_counter,
           _extra = entry.forge_ref and { _forge_ref = entry.forge_ref } or nil,
         })
@@ -157,13 +157,13 @@ function M.apply(lines, s, hidden_ids)
           task.due = entry.due
           changed = true
         end
-        if entry.rec ~= nil then
-          if task.recur ~= entry.rec then
-            task.recur = entry.rec
+        if entry.recur ~= nil then
+          if task.recur ~= entry.recur then
+            task.recur = entry.recur
             changed = true
           end
-          if task.recur_mode ~= entry.rec_mode then
-            task.recur_mode = entry.rec_mode
+          if task.recur_mode ~= entry.recur_mode then
+            task.recur_mode = entry.recur_mode
             changed = true
           end
         end
@@ -201,8 +201,8 @@ function M.apply(lines, s, hidden_ids)
         category = entry.category,
         priority = entry.priority,
         due = entry.due,
-        recur = entry.rec,
-        recur_mode = entry.rec_mode,
+        recur = entry.recur,
+        recur_mode = entry.recur_mode,
         order = order_counter,
         _extra = entry.forge_ref and { _forge_ref = entry.forge_ref } or nil,
       })

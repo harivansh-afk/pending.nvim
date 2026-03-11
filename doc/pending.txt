@@ -605,9 +605,10 @@ Supported tokens: ~
     `cat:Name`          Move the task to the named category on save.
     `rec:<pattern>`     Set a recurrence rule (see |pending-recurrence|).
 
-The token name for due dates defaults to `due` and is configurable via
-`date_syntax` in |pending-config|. The token name for recurrence defaults to
-`rec` and is configurable via `recur_syntax`.
+The token name for categories defaults to `cat` and is configurable via
+`category_syntax` in |pending-config|. The token name for due dates defaults
+to `due` and is configurable via `date_syntax`. The token name for recurrence
+defaults to `rec` and is configurable via `recur_syntax`.
 
 Example: >
 
@@ -734,6 +735,7 @@ loads: >lua
       data_path = vim.fn.stdpath('data') .. '/pending/tasks.json',
       default_category = 'Todo',
       date_format = '%b %d',
+      category_syntax = 'cat',
       date_syntax = 'due',
       recur_syntax = 'rec',
       someday_date = '9999-12-30',
@@ -817,6 +819,12 @@ Fields: ~
                                '%m/%d',      -- 03/15 (year inferred)
                              }
 <
+    {category_syntax}    (string, default: 'cat')
+                         The token name for inline category metadata. Change
+                         this to use a different keyword, for example
+                         `'category'` to write `category:Work` instead of
+                         `cat:Work`.
+
     {date_syntax}        (string, default: 'due')
                          The token name for inline due-date metadata. Change
                          this to use a different keyword, for example `'by'`

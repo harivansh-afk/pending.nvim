@@ -984,10 +984,10 @@ function M.add(text)
   end
   s:add({
     description = description,
-    category = metadata.cat,
+    category = metadata.category,
     due = metadata.due,
-    recur = metadata.rec,
-    recur_mode = metadata.rec_mode,
+    recur = metadata.recur,
+    recur_mode = metadata.recur_mode,
     priority = metadata.priority,
   })
   _save_and_notify()
@@ -997,6 +997,14 @@ function M.add(text)
   end
   log.info('Task added: ' .. description)
 end
+
+---@class pending.SyncBackend
+---@field name string
+---@field auth fun(): nil
+---@field push? fun(): nil
+---@field pull? fun(): nil
+---@field sync? fun(): nil
+---@field health? fun(): nil
 
 ---@type string[]?
 local _sync_backends = nil
@@ -1186,6 +1194,7 @@ end
 local function parse_edit_token(token)
   local recur = require('pending.recur')
   local cfg = require('pending.config').get()
+  local ck = cfg.category_syntax or 'cat'
   local dk = cfg.date_syntax or 'due'
   local rk = cfg.recur_syntax or 'rec'
 
@@ -1201,7 +1210,7 @@ local function parse_edit_token(token)
   if token == '-due' or token == '-' .. dk then
     return 'due', vim.NIL, nil
   end
-  if token == '-cat' then
+  if token == '-' .. ck then
     return 'category', vim.NIL, nil
   end
   if token == '-rec' or token == '-' .. rk then
@@ -1223,7 +1232,7 @@ local function parse_edit_token(token)
       'Invalid date: ' .. due_val .. '. Use YYYY-MM-DD, today, tomorrow, +Nd, weekday names, etc.'
   end
 
-  local cat_val = token:match('^cat:(.+)$')
+  local cat_val = token:match('^' .. vim.pesc(ck) .. ':(.+)$')
   if cat_val then
     return 'category', cat_val, nil
   end
@@ -1248,11 +1257,15 @@ local function parse_edit_token(token)
       .. token
       .. '. Valid: '
       .. dk
-      .. ':<date>, cat:<name>, '
+      .. ':<date>, '
+      .. ck
+      .. ':<name>, '
       .. rk
       .. ':<pattern>, +!, -!, -'
       .. dk
-      .. ', -cat, -'
+      .. ', -'
+      .. ck
+      .. ', -'
       .. rk
 end
 

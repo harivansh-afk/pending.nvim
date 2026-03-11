@@ -71,7 +71,7 @@ describe('diff', function()
         '/1/- [ ] Take trash out rec:weekly',
       }
       local result = diff.parse_buffer(lines)
-      assert.are.equal('weekly', result[2].rec)
+      assert.are.equal('weekly', result[2].recur)
     end)
 
     it('extracts rec: with completion mode', function()
@@ -80,8 +80,8 @@ describe('diff', function()
         '/1/- [ ] Water plants rec:!daily',
       }
       local result = diff.parse_buffer(lines)
-      assert.are.equal('daily', result[2].rec)
-      assert.are.equal('completion', result[2].rec_mode)
+      assert.are.equal('daily', result[2].recur)
+      assert.are.equal('completion', result[2].recur_mode)
     end)
 
     it('inline due: token is parsed', function()
