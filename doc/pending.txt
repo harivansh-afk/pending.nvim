@@ -1522,7 +1522,7 @@ Configuration: ~
 <
 
 Top-level fields: ~
-    {close}        (boolean, default: false) When true, tasks linked to
+    {close}             (boolean, default: false) When true, tasks linked to
                         closed/merged remote issues are automatically marked
                         done on buffer open.
     {warn_missing_cli}  (boolean, default: true) When true, warns once per

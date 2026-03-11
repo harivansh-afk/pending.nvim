@@ -21,6 +21,7 @@ local log = require('pending.log')
 ---@field default_host string
 ---@field cli string
 ---@field auth_cmd string
+---@field auth_status_args string[]
 ---@field default_icon string
 ---@field default_issue_format string
 ---@field _warned boolean
@@ -249,17 +250,23 @@ function M.fetch_metadata(ref, callback)
 
   vim.system(args, { text = true }, function(result)
     if result.code ~= 0 or not result.stdout or result.stdout == '' then
-      vim.schedule(function()
-        local forge_cfg = config.get().forge or {}
-        local backend = _by_name[ref.forge]
-        if backend and forge_cfg.warn_missing_cli ~= false and not backend._warned then
-          backend._warned = true
-          log.warn(
-            ('%s not found or not authenticated — run `%s`'):format(backend.cli, backend.auth_cmd)
-          )
-        end
-        callback(nil)
-      end)
+      local forge_cfg = config.get().forge or {}
+      local backend = _by_name[ref.forge]
+      if backend and forge_cfg.warn_missing_cli ~= false and not backend._warned then
+        backend._warned = true
+        vim.system(backend.auth_status_args, { text = true }, function(auth_result)
+          vim.schedule(function()
+            if auth_result.code ~= 0 then
+              log.warn(('%s not authenticated — run `%s`'):format(backend.cli, backend.auth_cmd))
+            end
+            callback(nil)
+          end)
+        end)
+      else
+        vim.schedule(function()
+          callback(nil)
+        end)
+      end
       return
     end
     local ok, decoded = pcall(vim.json.decode, result.stdout)
@@ -295,6 +302,10 @@ end
 
 ---@param s pending.Store
 function M.refresh(s)
+  local forge_cfg = config.get().forge or {}
+  if not forge_cfg.close then
+    return
+  end
   local tasks = s:tasks()
   local pending_fetches = 0
   local any_changed = false
@@ -308,7 +319,6 @@ function M.refresh(s)
         if cache then
           task._extra._forge_cache = cache
           any_fetched = true
-          local forge_cfg = config.get().forge or {}
           if
             forge_cfg.close
             and (cache.state == 'closed' or cache.state == 'merged')
@@ -346,7 +356,7 @@ function M.refresh(s)
   end
 end
 
----@param opts {name: string, shorthand: string, default_host: string, cli?: string, auth_cmd?: string, default_icon?: string, default_issue_format?: string}
+---@param opts {name: string, shorthand: string, default_host: string, cli?: string, auth_cmd?: string, auth_status_args?: string[], default_icon?: string, default_issue_format?: string}
 ---@return pending.ForgeBackend
 function M.gitea_backend(opts)
   return {
@@ -355,6 +365,7 @@ function M.gitea_backend(opts)
     default_host = opts.default_host,
     cli = opts.cli or 'tea',
     auth_cmd = opts.auth_cmd or 'tea login add',
+    auth_status_args = opts.auth_status_args or { opts.cli or 'tea', 'login', 'list' },
     default_icon = opts.default_icon or '',
     default_issue_format = opts.default_issue_format or '%i %o/%r#%n',
     _warned = false,
@@ -405,6 +416,7 @@ M.register({
   default_host = 'github.com',
   cli = 'gh',
   auth_cmd = 'gh auth login',
+  auth_status_args = { 'gh', 'auth', 'status' },
   default_icon = '',
   default_issue_format = '%i %o/%r#%n',
   _warned = false,
@@ -455,6 +467,7 @@ M.register({
   default_host = 'gitlab.com',
   cli = 'glab',
   auth_cmd = 'glab auth login',
+  auth_status_args = { 'glab', 'auth', 'status' },
   default_icon = '',
   default_issue_format = '%i %o/%r#%n',
   _warned = false,
@@ -510,6 +523,7 @@ M.register({
   default_host = 'codeberg.org',
   cli = 'tea',
   auth_cmd = 'tea login add',
+  auth_status_args = { 'tea', 'login', 'list' },
   default_icon = '',
   default_issue_format = '%i %o/%r#%n',
   _warned = false,
