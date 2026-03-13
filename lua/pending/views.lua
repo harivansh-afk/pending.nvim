@@ -275,9 +275,9 @@ function M.category_view(tasks)
         category = cat,
         priority = task.priority,
         overdue = task.status ~= 'done'
-          and task.status ~= 'cancelled'
-          and task.due ~= nil
-          and parse.is_overdue(task.due)
+            and task.status ~= 'cancelled'
+            and task.due ~= nil
+            and parse.is_overdue(task.due)
           or nil,
         recur = task.recur,
         forge_spans = compute_forge_spans(task, prefix_len),
@@ -332,9 +332,9 @@ function M.priority_view(tasks)
       category = task.category,
       priority = task.priority,
       overdue = task.status ~= 'done'
-        and task.status ~= 'cancelled'
-        and task.due ~= nil
-        and parse.is_overdue(task.due)
+          and task.status ~= 'cancelled'
+          and task.due ~= nil
+          and parse.is_overdue(task.due)
         or nil,
       show_category = true,
       recur = task.recur,

@@ -1192,7 +1192,10 @@ function M.archive(arg)
   log.debug(('archive: days=%d cutoff=%s total_tasks=%d'):format(days, cutoff, #tasks))
   local count = 0
   for _, task in ipairs(tasks) do
-    if (task.status == 'done' or task.status == 'deleted' or task.status == 'cancelled') and task['end'] then
+    if
+      (task.status == 'done' or task.status == 'deleted' or task.status == 'cancelled')
+      and task['end']
+    then
       if task['end'] < cutoff then
         count = count + 1
       end
@@ -1213,7 +1216,10 @@ function M.archive(arg)
     function()
       local kept = {}
       for _, task in ipairs(tasks) do
-        if (task.status == 'done' or task.status == 'deleted' or task.status == 'cancelled') and task['end'] then
+        if
+          (task.status == 'done' or task.status == 'deleted' or task.status == 'cancelled')
+          and task['end']
+        then
           if task['end'] < cutoff then
             goto skip
           end
