@@ -982,7 +982,7 @@ Fields: ~
                            {priority}  Priority task character. Default: '!'
                            {wip}       Work-in-progress character. Default: 'w'
                            {blocked}   Blocked task character. Default: 'b'
-                           {cancelled} Cancelled task character. Default: 'c'
+                           {cancelled} Cancelled task character. Default: '/'
                            {due}       Due date prefix. Default: '.'
                            {recur}     Recurrence prefix. Default: '~'
                            {category}  Category prefix. Default: '#'
