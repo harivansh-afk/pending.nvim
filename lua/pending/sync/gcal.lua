@@ -177,6 +177,7 @@ function M.push()
         and (
           task.status == 'done'
           or task.status == 'deleted'
+          or task.status == 'cancelled'
           or (task.status == 'pending' and not task.due)
         )
 

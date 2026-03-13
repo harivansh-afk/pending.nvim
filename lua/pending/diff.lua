@@ -43,14 +43,17 @@ function M.parse_buffer(lines)
       table.insert(result, { type = 'blank', lnum = i })
     elseif id or body then
       local stripped = body:match('^- %[.?%] (.*)$') or body
-      local state_char = body:match('^- %[(.-)%]') or ' '
-      local priority = state_char == '!' and 1 or 0
+      local icons = config.get().icons
+      local state_char = body:match('^- %[(.-)%]') or icons.pending
+      local priority = state_char == icons.priority and 1 or 0
       local status
-      if state_char == 'x' then
+      if state_char == icons.done then
         status = 'done'
-      elseif state_char == '>' then
+      elseif state_char == icons.cancelled then
+        status = 'cancelled'
+      elseif state_char == icons.wip then
         status = 'wip'
-      elseif state_char == '=' then
+      elseif state_char == icons.blocked then
         status = 'blocked'
       else
         status = 'pending'
@@ -177,7 +180,7 @@ function M.apply(lines, s, hidden_ids)
         end
         if entry.status and task.status ~= entry.status then
           task.status = entry.status
-          if entry.status == 'done' then
+          if entry.status == 'done' or entry.status == 'cancelled' then
             task['end'] = now
           else
             task['end'] = nil

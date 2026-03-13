@@ -1,6 +1,6 @@
 local config = require('pending.config')
 
----@alias pending.TaskStatus 'pending'|'done'|'deleted'|'wip'|'blocked'
+---@alias pending.TaskStatus 'pending'|'done'|'deleted'|'wip'|'blocked'|'cancelled'
 ---@alias pending.RecurMode 'scheduled'|'completion'
 
 ---@class pending.TaskExtra
@@ -331,7 +331,7 @@ function Store:update(id, fields)
     end
   end
   task.modified = now
-  if fields.status == 'done' or fields.status == 'deleted' then
+  if fields.status == 'done' or fields.status == 'deleted' or fields.status == 'cancelled' then
     task['end'] = task['end'] or now
   end
   return task

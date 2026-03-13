@@ -47,7 +47,7 @@ function M._recompute_counts()
   local today_str = os.date('%Y-%m-%d') --[[@as string]]
 
   for _, task in ipairs(get_store():active_tasks()) do
-    if task.status ~= 'done' and task.status ~= 'deleted' then
+    if task.status ~= 'done' and task.status ~= 'deleted' and task.status ~= 'cancelled' then
       pending = pending + 1
       if task.priority > 0 then
         priority = priority + 1
@@ -170,6 +170,11 @@ local function compute_hidden_ids(tasks, predicates)
         end
       elseif pred == 'blocked' then
         if task.status ~= 'blocked' then
+          visible = false
+          break
+        end
+      elseif pred == 'cancelled' then
+        if task.status ~= 'cancelled' then
           visible = false
           break
         end
@@ -367,6 +372,9 @@ function M._setup_buf_mappings(bufnr)
     end,
     blocked = function()
       M.toggle_status('blocked')
+    end,
+    cancelled = function()
+      M.toggle_status('cancelled')
     end,
     priority_up = function()
       M.increment_priority()
@@ -840,7 +848,7 @@ function M.prompt_date()
   end)
 end
 
----@param target_status 'wip'|'blocked'
+---@param target_status 'wip'|'blocked'|'cancelled'
 ---@return nil
 function M.toggle_status(target_status)
   local bufnr = buffer.bufnr()
@@ -866,7 +874,7 @@ function M.toggle_status(target_status)
     return
   end
   if task.status == target_status then
-    s:update(id, { status = 'pending' })
+    s:update(id, { status = 'pending', ['end'] = vim.NIL })
   else
     s:update(id, { status = target_status })
   end
@@ -1184,7 +1192,7 @@ function M.archive(arg)
   log.debug(('archive: days=%d cutoff=%s total_tasks=%d'):format(days, cutoff, #tasks))
   local count = 0
   for _, task in ipairs(tasks) do
-    if (task.status == 'done' or task.status == 'deleted') and task['end'] then
+    if (task.status == 'done' or task.status == 'deleted' or task.status == 'cancelled') and task['end'] then
       if task['end'] < cutoff then
         count = count + 1
       end
@@ -1205,7 +1213,7 @@ function M.archive(arg)
     function()
       local kept = {}
       for _, task in ipairs(tasks) do
-        if (task.status == 'done' or task.status == 'deleted') and task['end'] then
+        if (task.status == 'done' or task.status == 'deleted' or task.status == 'cancelled') and task['end'] then
           if task['end'] < cutoff then
             goto skip
           end

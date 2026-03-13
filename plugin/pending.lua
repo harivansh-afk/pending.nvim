@@ -246,7 +246,7 @@ end, {
         used[word] = true
       end
       local candidates =
-        { 'clear', 'overdue', 'today', 'priority', 'done', 'pending', 'wip', 'blocked' }
+        { 'clear', 'overdue', 'today', 'priority', 'done', 'pending', 'wip', 'blocked', 'cancelled' }
       local store = require('pending.store')
       local s = store.new(store.resolve_path())
       s:load()
@@ -392,6 +392,10 @@ end)
 
 vim.keymap.set('n', '<Plug>(pending-blocked)', function()
   require('pending').toggle_status('blocked')
+end)
+
+vim.keymap.set('n', '<Plug>(pending-cancelled)', function()
+  require('pending').toggle_status('cancelled')
 end)
 
 vim.keymap.set('n', '<Plug>(pending-priority-up)', function()

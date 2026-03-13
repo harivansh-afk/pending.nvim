@@ -11,6 +11,7 @@
 ---@field priority string
 ---@field wip string
 ---@field blocked string
+---@field cancelled string
 ---@field due string
 ---@field recur string
 ---@field category string
@@ -80,6 +81,7 @@
 ---@field blocked? string|false
 ---@field priority_up_visual? string|false
 ---@field priority_down_visual? string|false
+---@field cancelled? string|false
 
 ---@class pending.CategoryViewConfig
 ---@field order? string[]
@@ -160,6 +162,7 @@ local defaults = {
     move_up = 'K',
     wip = 'gw',
     blocked = 'gb',
+    cancelled = 'g/',
     priority_up = '<C-a>',
     priority_down = '<C-x>',
     priority_up_visual = 'g<C-a>',
@@ -190,8 +193,9 @@ local defaults = {
     pending = ' ',
     done = 'x',
     priority = '!',
-    wip = '>',
-    blocked = '=',
+    wip = 'w',
+    blocked = 'b',
+    cancelled = 'c',
     due = '.',
     recur = '~',
     category = '#',
