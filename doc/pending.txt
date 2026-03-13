@@ -354,6 +354,8 @@ Default buffer-local keys: ~
     `O`           Insert a new task line above (`open_line_above`)
     `<C-a>`       Increment priority (clamped at `max_priority`) (`priority_up`)
     `<C-x>`       Decrement priority (clamped at 0) (`priority_down`)
+    `g<C-a>`      Increment priority for visual selection (`priority_up_visual`)
+    `g<C-x>`      Decrement priority for visual selection (`priority_down_visual`)
     `J`           Move task down within its category (`move_down`)
     `K`           Move task up within its category (`move_up`)
     `zc`          Fold the current category section (requires `folding`)

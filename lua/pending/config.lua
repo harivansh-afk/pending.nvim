@@ -78,6 +78,8 @@
 ---@field move_up? string|false
 ---@field wip? string|false
 ---@field blocked? string|false
+---@field priority_up_visual? string|false
+---@field priority_down_visual? string|false
 
 ---@class pending.CategoryViewConfig
 ---@field order? string[]
@@ -157,6 +159,8 @@ local defaults = {
     blocked = 'gb',
     priority_up = '<C-a>',
     priority_down = '<C-x>',
+    priority_up_visual = 'g<C-a>',
+    priority_down_visual = 'g<C-x>',
   },
   sync = {},
   forge = {
