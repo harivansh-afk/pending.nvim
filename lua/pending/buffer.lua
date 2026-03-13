@@ -27,6 +27,8 @@ local _filter_predicates = {}
 ---@type table<integer, true>
 local _hidden_ids = {}
 ---@type table<integer, true>
+local _done_cat_hidden_ids = {}
+---@type table<integer, true>
 local _dirty_rows = {}
 ---@type boolean
 local _on_bytes_active = false
@@ -72,6 +74,11 @@ end
 ---@return table<integer, true>
 function M.hidden_ids()
   return _hidden_ids
+end
+
+---@return table<integer, true>
+function M.done_cat_hidden_ids()
+  return _done_cat_hidden_ids
 end
 
 ---@param predicates string[]
@@ -694,10 +701,13 @@ function M.render(bufnr)
   end
 
   local lines, line_meta
+  _done_cat_hidden_ids = {}
   if current_view == 'priority' then
     lines, line_meta = views.priority_view(tasks)
   else
-    lines, line_meta = views.category_view(tasks)
+    local done_cat_hidden
+    lines, line_meta, done_cat_hidden = views.category_view(tasks)
+    _done_cat_hidden_ids = done_cat_hidden
   end
 
   if #lines == 0 and #_filter_predicates == 0 then
