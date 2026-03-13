@@ -416,7 +416,11 @@ function M._setup_buf_mappings(bufnr)
     local key = km[name]
     if key and key ~= false then
       vim.keymap.set('x', key --[[@as string]], function()
-        vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes('<Esc>', true, false, true), 'nx', false)
+        vim.api.nvim_feedkeys(
+          vim.api.nvim_replace_termcodes('<Esc>', true, false, true),
+          'nx',
+          false
+        )
         fn()
       end, opts)
     end
