@@ -161,13 +161,18 @@ local function build_queue_comparator()
   local log = require('pending.log')
   local keys = config.get().view.queue.sort or { 'status', 'priority', 'due', 'order', 'id' }
   local comparators = {}
+  local unknown = {}
   for _, key in ipairs(keys) do
     local cmp = sort_key_comparators[key]
     if cmp then
       table.insert(comparators, cmp)
     else
-      log.warn('unknown queue sort key: ' .. key)
+      table.insert(unknown, key)
     end
+  end
+  if #unknown > 0 then
+    local label = #unknown == 1 and 'unknown queue sort key: ' or 'unknown queue sort keys: '
+    log.warn(label .. table.concat(unknown, ', '))
   end
   return function(a, b)
     for _, cmp in ipairs(comparators) do
