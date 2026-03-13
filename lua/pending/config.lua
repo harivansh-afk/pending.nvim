@@ -84,7 +84,6 @@
 ---@class pending.CategoryViewConfig
 ---@field order? string[]
 ---@field folding? boolean|pending.FoldingConfig
----@field hide_done_categories? boolean
 
 ---@class pending.QueueViewConfig
 ---@field sort? string[]
@@ -132,7 +131,6 @@ local defaults = {
     category = {
       order = {},
       folding = true,
-      hide_done_categories = false,
     },
     queue = {
       sort = { 'status', 'priority', 'due', 'order', 'id' },

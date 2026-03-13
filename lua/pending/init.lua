@@ -513,9 +513,6 @@ function M._on_write(bufnr)
   if #stack > UNDO_MAX then
     table.remove(stack, 1)
   end
-  for id in pairs(buffer.done_cat_hidden_ids()) do
-    hidden[id] = true
-  end
   local new_refs = diff.apply(lines, s, hidden)
   M._recompute_counts()
   buffer.render(bufnr)
