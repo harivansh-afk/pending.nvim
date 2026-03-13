@@ -87,6 +87,7 @@
 ---@field hide_done_categories? boolean
 
 ---@class pending.QueueViewConfig
+---@field sort? string[]
 
 ---@class pending.ViewConfig
 ---@field default? 'category'|'priority'
@@ -133,7 +134,9 @@ local defaults = {
       folding = true,
       hide_done_categories = false,
     },
-    queue = {},
+    queue = {
+      sort = { 'status', 'priority', 'due', 'order', 'id' },
+    },
   },
   keymaps = {
     close = 'q',
