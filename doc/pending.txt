@@ -664,7 +664,7 @@ On `:w`, the description becomes `Buy milk`, the due date is stored as
 placed under the `Errands` category header.
 
 Only the first occurrence of each metadata type is consumed — duplicate
-tokens are silently dropped.
+tokens are dropped with a warning.
 
 Omnifunc completion is available for `due:`, `cat:`, and `rec:` token types.
 In insert mode, type the token prefix and press `<C-x><C-o>` to see

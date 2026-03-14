@@ -1,5 +1,6 @@
 local config = require('pending.config')
 local forge = require('pending.forge')
+local log = require('pending.log')
 
 ---@class pending.Metadata
 ---@field due? string
@@ -553,6 +554,8 @@ function M.body(text)
     if due_val and is_valid_datetime(due_val) then
       if not metadata.due then
         metadata.due = due_val
+      else
+        log.warn('duplicate ' .. dk .. ': token ignored: ' .. token)
       end
       consumed = true
     end
@@ -563,6 +566,8 @@ function M.body(text)
         if resolved then
           if not metadata.due then
             metadata.due = resolved
+          else
+            log.warn('duplicate ' .. dk .. ': token ignored: ' .. token)
           end
           consumed = true
         end
@@ -574,6 +579,8 @@ function M.body(text)
       if cat_val then
         if not metadata.category then
           metadata.category = cat_val
+        else
+          log.warn('duplicate ' .. ck .. ': token ignored: ' .. token)
         end
         consumed = true
       end
@@ -585,6 +592,8 @@ function M.body(text)
         if not metadata.priority then
           local max = config.get().max_priority or 3
           metadata.priority = math.min(#pri_bangs, max)
+        else
+          log.warn('duplicate priority token ignored: ' .. token)
         end
         consumed = true
       end
@@ -602,6 +611,8 @@ function M.body(text)
           if not metadata.recur then
             metadata.recur_mode = rec_val:sub(1, 1) == '!' and 'completion' or nil
             metadata.recur = raw_spec
+          else
+            log.warn('duplicate ' .. rk .. ': token ignored: ' .. token)
           end
           consumed = true
         end
