@@ -28,9 +28,9 @@ end
 ---@return integer start_col
 ---@return integer end_col
 function M.inner_task_range(line)
-  local prefix_end = line:find('/') and select(2, line:find('^/%d+/%- %[.%] '))
+  local prefix_end = line:find('/') and select(2, line:find('^/%d+/%[.%] '))
   if not prefix_end then
-    prefix_end = select(2, line:find('^%- %[.%] ')) or 0
+    prefix_end = select(2, line:find('^%[.%] ')) or 0
   end
   local start_col = prefix_end + 1
 

@@ -35,16 +35,16 @@ function M.parse_buffer(lines)
 
   for i = start, #lines do
     local line = lines[i]
-    local id, body = line:match('^/(%d+)/(- %[.?%] .*)$')
+    local id, body = line:match('^/(%d+)/(%[.?%] .*)$')
     if not id then
-      body = line:match('^(- %[.?%] .*)$')
+      body = line:match('^(%[.?%] .*)$')
     end
     if line == '' then
       table.insert(result, { type = 'blank', lnum = i })
     elseif id or body then
-      local stripped = body:match('^- %[.?%] (.*)$') or body
+      local stripped = body:match('^%[.?%] (.*)$') or body
       local icons = config.get().icons
-      local state_char = body:match('^- %[(.-)%]') or icons.pending
+      local state_char = body:match('^%[(.-)%]') or icons.pending
       local priority = state_char == icons.priority and 1 or 0
       local status
       if state_char == icons.done then

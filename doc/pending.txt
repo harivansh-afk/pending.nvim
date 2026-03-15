@@ -901,12 +901,13 @@ Fields: ~
                                     The view to use when the buffer is opened
                                     for the first time in a session.
 
-                         {eol_format}  (string, default: '%c  %r  %d')
+                         {eol_format}  (string, default: '%c  %r  %d  %l')
                                     Format string for end-of-line virtual text.
                                     Specifiers:
                                       `%c`  category icon + name (`PendingHeader`)
                                       `%r`  recurrence icon + pattern (`PendingRecur`)
                                       `%d`  due icon + date (`PendingDue`/`PendingOverdue`)
+                                      `%l`  forge link label (`PendingForge`/`PendingForgeClosed`)
                                     Literal text between specifiers acts as a
                                     separator. Absent fields and surrounding
                                     literals are collapsed automatically. `%c`
@@ -1572,10 +1573,9 @@ Example: >
 <
 
 On `:w`, the forge reference stays in the description and is also stored in
-the task's `_extra._forge_ref` field. The raw token is visually replaced
-inline with a formatted label using overlay extmarks (same technique as
-checkbox icons). Multiple forge references in one line are each overlaid
-independently.
+the task's `_extra._forge_ref` field. The raw token is concealed in the
+buffer and a formatted label appears at the end of the line via the `%l`
+EOL format specifier.
 
 Format string: ~
                                                     *pending-forge-format*

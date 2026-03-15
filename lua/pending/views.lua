@@ -263,8 +263,8 @@ function M.category_view(tasks)
     for _, task in ipairs(all) do
       local prefix = '/' .. task.id .. '/'
       local state = state_char(task)
-      local line = prefix .. '- [' .. state .. '] ' .. task.description
-      local prefix_len = #prefix + #('- [' .. state .. '] ')
+      local line = prefix .. '[' .. state .. '] ' .. task.description
+      local prefix_len = #prefix + #('[' .. state .. '] ')
       table.insert(lines, line)
       table.insert(meta, {
         type = 'task',
@@ -320,8 +320,8 @@ function M.priority_view(tasks)
   for _, task in ipairs(all) do
     local prefix = '/' .. task.id .. '/'
     local state = state_char(task)
-    local line = prefix .. '- [' .. state .. '] ' .. task.description
-    local prefix_len = #prefix + #('- [' .. state .. '] ')
+    local line = prefix .. '[' .. state .. '] ' .. task.description
+    local prefix_len = #prefix + #('[' .. state .. '] ')
     table.insert(lines, line)
     table.insert(meta, {
       type = 'task',
