@@ -399,7 +399,7 @@ end
 ---@param winid integer
 local function set_win_options(winid)
   vim.wo[winid].conceallevel = 3
-  vim.wo[winid].concealcursor = 'nic'
+  vim.wo[winid].concealcursor = 'nc'
   vim.wo[winid].winfixheight = true
 end
 
