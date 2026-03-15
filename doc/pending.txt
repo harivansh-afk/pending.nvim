@@ -349,6 +349,7 @@ Default buffer-local keys: ~
     `gb`          Toggle blocked status (`blocked`)
     `g/`          Toggle cancelled status (`cancelled`)
     `ge`          Open markdown detail buffer for task notes (`edit_notes`)
+    `gx`          Open the forge link under the cursor in a browser (`open_link`)
     `gf`          Prompt for filter predicates (`filter`)
     `<Tab>`       Switch between category / queue view (`view`)
     `gz`          Undo the last `:w` save (`undo`)
@@ -493,6 +494,13 @@ old keys to `false`: >lua
     Open the markdown detail buffer for the task under the cursor.
     Shows a read-only metadata header and editable notes below a `---`
     separator. Press `q` to return to the task list. Default key: `ge`.
+
+                                                *<Plug>(pending-open-link)*
+<Plug>(pending-open-link)
+    Open the forge link under the cursor in a browser via |vim.ui.open()|.
+    If the cursor is positioned on a forge token (`gh:user/repo#42` or a
+    full URL), that link is opened. Otherwise, the last forge reference on
+    the line is used. No-op on lines without forge links. Default key: `gx`.
 
                                                    *<Plug>(pending-open-line)*
 <Plug>(pending-open-line)

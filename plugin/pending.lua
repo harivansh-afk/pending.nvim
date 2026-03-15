@@ -411,6 +411,10 @@ vim.keymap.set('n', '<Plug>(pending-edit-notes)', function()
   require('pending').open_detail()
 end)
 
+vim.keymap.set('n', '<Plug>(pending-open-link)', function()
+  require('pending').open_link()
+end)
+
 vim.keymap.set('n', '<Plug>(pending-priority-up)', function()
   require('pending').increment_priority()
 end)
