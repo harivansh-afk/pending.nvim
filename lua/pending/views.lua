@@ -403,8 +403,9 @@ local function add_days(date_str, n)
 end
 
 ---@param date_str string
+---@param first_day integer 1=Mon … 7=Sun
 ---@return string
-function M.monday_of(date_str)
+function M.week_start_of(date_str, first_day)
   local y, m, d = date_str:match('^(%d+)-(%d+)-(%d+)')
   local t = os.time({
     year = tonumber(y) --[[@as integer]],
@@ -412,8 +413,13 @@ function M.monday_of(date_str)
     day = tonumber(d) --[[@as integer]],
   })
   local wday = tonumber(os.date('%w', t)) --[[@as integer]]
-  local days_back = (wday - 1 + 7) % 7
+  local fd_sun = first_day == 7 and 0 or first_day
+  local days_back = (wday - fd_sun + 7) % 7
   return os.date('%Y-%m-%d', t - days_back * 86400) --[[@as string]]
+end
+
+function M.monday_of(date_str)
+  return M.week_start_of(date_str, 1)
 end
 
 ---@param task pending.Task
