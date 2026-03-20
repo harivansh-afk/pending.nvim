@@ -95,6 +95,7 @@
 ---@field sort? string[]
 
 ---@class pending.CalendarViewConfig
+---@field first_day? integer
 ---@field unscheduled? boolean
 ---@field show_overdue? boolean
 
