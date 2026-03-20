@@ -8,11 +8,6 @@ local parse = require('pending.parse')
 ---@field col_start integer
 ---@field col_end integer
 
----@class pending.GridCell
----@field day integer
----@field date string?
----@field adjacent boolean
-
 ---@class pending.DaySummary
 ---@field count integer
 ---@field has_overdue boolean
@@ -20,7 +15,7 @@ local parse = require('pending.parse')
 ---@field max_priority integer
 
 ---@class pending.LineMeta
----@field type 'task'|'header'|'blank'|'filter'|'month_header'|'weekday_header'|'week'|'week_header'|'day_header'
+---@field type 'task'|'header'|'blank'|'filter'|'week_header'|'day_header'
 ---@field id? integer
 ---@field due? string
 ---@field raw_due? string
@@ -31,11 +26,7 @@ local parse = require('pending.parse')
 ---@field priority? integer
 ---@field recur? string
 ---@field forge_spans? pending.ForgeLineMeta[]
----@field year? integer
----@field month? integer
----@field dates? pending.GridCell[]
 ---@field date? string
----@field weekday? string
 ---@field week_start? string
 
 ---@class pending.views
@@ -365,9 +356,6 @@ function M.priority_view(tasks)
   return lines, meta
 end
 
-local CELL_WIDTH = 4
-local WEEKDAY_ABBR = { 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su' }
-
 ---@param tasks pending.Task[]
 ---@return table<string, pending.Task[]>
 function M.index_tasks_by_date(tasks)
@@ -428,40 +416,6 @@ function M.monday_of(date_str)
   return os.date('%Y-%m-%d', t - days_back * 86400) --[[@as string]]
 end
 
----@param year integer
----@param month integer
----@param first_day integer
----@return pending.GridCell[][]
-function M.build_month_grid(year, month, first_day)
-  local first_wday = tonumber(os.date('%w', os.time({ year = year, month = month, day = 1 }))) --[[@as integer]]
-  local offset
-  if first_day == 7 then
-    offset = first_wday
-  else
-    offset = (first_wday - first_day + 7) % 7
-  end
-
-  local days_in_month =
-    tonumber(os.date('%d', os.time({ year = year, month = month + 1, day = 0 }))) --[[@as integer]]
-
-  local grid = {}
-  local day_num = 1 - offset
-  for _ = 1, 6 do
-    local week = {}
-    for _ = 1, 7 do
-      if day_num < 1 or day_num > days_in_month then
-        table.insert(week, { day = 0, date = nil, adjacent = true })
-      else
-        local date = string.format('%04d-%02d-%02d', year, month, day_num)
-        table.insert(week, { day = day_num, date = date, adjacent = false })
-      end
-      day_num = day_num + 1
-    end
-    table.insert(grid, week)
-  end
-  return grid
-end
-
 ---@param task pending.Task
 ---@param show_category boolean
 ---@return string line
@@ -491,91 +445,77 @@ local function build_task_line(task, show_category)
     }
 end
 
----@param tasks pending.Task[]
----@param year integer
----@param month integer
----@return string[] lines
----@return pending.LineMeta[] meta
-function M.month_view(tasks, year, month)
-  local cal_cfg = config.get().view.calendar or {}
-  local first_day = cal_cfg.first_day or 1
-  local show_adjacent = cal_cfg.show_adjacent ~= false
-
-  local lines, meta = {}, {}
-  local grid = M.build_month_grid(year, month, first_day)
-
-  local header = os.date('%B %Y', os.time({ year = year, month = month, day = 1 })) --[[@as string]]
-  table.insert(lines, header)
-  table.insert(meta, { type = 'month_header', year = year, month = month })
-
-  table.insert(lines, '')
-  table.insert(meta, { type = 'blank' })
-
-  local weekdays = {}
-  for i = 1, 7 do
-    local idx = ((first_day - 1 + i - 1) % 7) + 1
-    table.insert(weekdays, WEEKDAY_ABBR[idx])
-  end
-  local wday_parts = {}
-  for _, wd in ipairs(weekdays) do
-    table.insert(wday_parts, string.format(' %2s ', wd))
-  end
-  table.insert(lines, table.concat(wday_parts))
-  table.insert(meta, { type = 'weekday_header' })
-
-  for _, row in ipairs(grid) do
-    local cells = {}
-    for _, cell in ipairs(row) do
-      if cell.day == 0 or (cell.adjacent and not show_adjacent) then
-        table.insert(cells, '    ')
-      else
-        table.insert(cells, string.format(' %2d ', cell.day))
-      end
-    end
-    table.insert(lines, table.concat(cells))
-    table.insert(meta, { type = 'week', dates = row })
-  end
-
-  local _ = tasks
-  return lines, meta
-end
-
----@param tasks pending.Task[]
----@param week_start string
----@return string[] lines
----@return pending.LineMeta[] meta
-function M.week_view(tasks, week_start)
-  local cfg = config.get()
-  local by_date = M.index_tasks_by_date(tasks)
-  local lines, meta = {}, {}
-
-  local ys, ms, ds = week_start:match('^(%d+)-(%d+)-(%d+)')
+---@param start_date string
+---@param end_date string
+---@param num_days integer
+---@return string
+local function format_period_title(start_date, end_date, num_days)
+  local sy, sm, sd = start_date:match('^(%d+)-(%d+)-(%d+)')
   local start_t = os.time({
-    year = tonumber(ys) --[[@as integer]],
-    month = tonumber(ms) --[[@as integer]],
-    day = tonumber(ds) --[[@as integer]],
+    year = tonumber(sy) --[[@as integer]],
+    month = tonumber(sm) --[[@as integer]],
+    day = tonumber(sd) --[[@as integer]],
   })
-  local end_date = add_days(week_start, 6)
-  local ye, me, de = end_date:match('^(%d+)-(%d+)-(%d+)')
+  if num_days >= 28 and sd == '01' then
+    return os.date('%B %Y', start_t) --[[@as string]]
+  end
+  local ey, em, ed = end_date:match('^(%d+)-(%d+)-(%d+)')
   local end_t = os.time({
-    year = tonumber(ye) --[[@as integer]],
-    month = tonumber(me) --[[@as integer]],
-    day = tonumber(de) --[[@as integer]],
+    year = tonumber(ey) --[[@as integer]],
+    month = tonumber(em) --[[@as integer]],
+    day = tonumber(ed) --[[@as integer]],
   })
   local start_fmt = os.date('%b %d', start_t) --[[@as string]]
   local end_fmt
-  if ms == me then
+  if sm == em then
     end_fmt = os.date('%d, %Y', end_t) --[[@as string]]
   else
     end_fmt = os.date('%b %d, %Y', end_t) --[[@as string]]
   end
-  table.insert(lines, start_fmt .. ' – ' .. end_fmt)
-  table.insert(meta, { type = 'week_header', week_start = week_start })
+  return start_fmt .. ' \xe2\x80\x93 ' .. end_fmt
+end
 
+---@param tasks pending.Task[]
+---@param start_date string
+---@param num_days integer
+---@return string[] lines
+---@return pending.LineMeta[] meta
+function M.agenda_view(tasks, start_date, num_days)
+  local cal_cfg = config.get().view.calendar or {}
+  local today = os.date('%Y-%m-%d') --[[@as string]]
+  local end_date = add_days(start_date, num_days - 1)
+  local by_date = M.index_tasks_by_date(tasks)
   local sep = string.rep('─', 26)
+  local lines, meta = {}, {}
 
-  for offset = 0, 6 do
-    local date = add_days(week_start, offset)
+  table.insert(lines, format_period_title(start_date, end_date, num_days))
+  table.insert(meta, { type = 'week_header', week_start = start_date })
+
+  if cal_cfg.show_overdue ~= false and start_date <= today and today <= end_date then
+    local overdue = {}
+    for _, t in ipairs(tasks) do
+      if t.due and t.status ~= 'done' and t.status ~= 'cancelled' then
+        if t.due:sub(1, 10) < start_date then
+          table.insert(overdue, t)
+        end
+      end
+    end
+    if #overdue > 0 then
+      table.insert(lines, '')
+      table.insert(meta, { type = 'blank' })
+      table.insert(lines, 'Overdue ' .. sep)
+      table.insert(meta, { type = 'day_header', date = nil })
+      sort_tasks(overdue)
+      for _, t in ipairs(overdue) do
+        local line, m = build_task_line(t, true)
+        table.insert(lines, line)
+        table.insert(meta, m)
+      end
+    end
+  end
+
+  for offset = 0, num_days - 1 do
+    local date = add_days(start_date, offset)
     local dy, dm, dd = date:match('^(%d+)-(%d+)-(%d+)')
     local dt = os.time({
       year = tonumber(dy) --[[@as integer]],
@@ -588,8 +528,16 @@ function M.week_view(tasks, week_start)
     table.insert(lines, '')
     table.insert(meta, { type = 'blank' })
 
-    table.insert(lines, weekday .. ' ' .. day_num .. ' ' .. sep)
-    table.insert(meta, { type = 'day_header', date = date, weekday = weekday })
+    local header_text = weekday .. ' ' .. day_num
+    if num_days > 7 then
+      header_text = header_text
+        .. ' '
+        .. (
+          os.date('%b', dt) --[[@as string]]
+        )
+    end
+    table.insert(lines, header_text .. ' ' .. sep)
+    table.insert(meta, { type = 'day_header', date = date })
 
     local day_tasks = by_date[date] or {}
     sort_tasks(day_tasks)
@@ -600,7 +548,6 @@ function M.week_view(tasks, week_start)
     end
   end
 
-  local cal_cfg = cfg.view.calendar or {}
   if cal_cfg.unscheduled ~= false then
     local unsched = {}
     for _, t in ipairs(tasks) do
@@ -612,7 +559,7 @@ function M.week_view(tasks, week_start)
       table.insert(lines, '')
       table.insert(meta, { type = 'blank' })
       table.insert(lines, 'Unscheduled ' .. sep)
-      table.insert(meta, { type = 'day_header', date = nil, weekday = nil })
+      table.insert(meta, { type = 'day_header', date = nil })
       sort_tasks(unsched)
       for _, t in ipairs(unsched) do
         local line, m = build_task_line(t, true)
@@ -625,7 +572,14 @@ function M.week_view(tasks, week_start)
   return lines, meta
 end
 
-M.CELL_WIDTH = CELL_WIDTH
+---@param tasks pending.Task[]
+---@param week_start string
+---@return string[] lines
+---@return pending.LineMeta[] meta
+function M.week_view(tasks, week_start)
+  return M.agenda_view(tasks, week_start, 7)
+end
+
 M.add_days = add_days
 
 return M

@@ -95,10 +95,8 @@
 ---@field sort? string[]
 
 ---@class pending.CalendarViewConfig
----@field first_day? integer
----@field show_adjacent? boolean
----@field week_numbers? boolean
 ---@field unscheduled? boolean
+---@field show_overdue? boolean
 
 ---@class pending.ViewConfig
 ---@field default? 'category'|'priority'
@@ -149,10 +147,8 @@ local defaults = {
       sort = { 'status', 'priority', 'due', 'order', 'id' },
     },
     calendar = {
-      first_day = 1,
-      show_adjacent = true,
-      week_numbers = false,
       unscheduled = true,
+      show_overdue = true,
     },
   },
   keymaps = {
