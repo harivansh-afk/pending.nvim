@@ -14,8 +14,18 @@ local task_bufnr = nil
 local task_winid = nil
 local ns_eol = vim.api.nvim_create_namespace('pending_eol')
 local ns_inline = vim.api.nvim_create_namespace('pending_inline')
----@type 'category'|'priority'|nil
+---@type 'category'|'priority'|'month'|'week'|nil
 local current_view = nil
+
+---@class pending.CalendarState
+---@field year integer
+---@field month integer
+---@field week_start string
+---@field selected string?
+---@field last_list_view 'category'|'priority'
+
+---@type pending.CalendarState?
+local _calendar_state = nil
 ---@type pending.LineMeta[]
 local _meta = {}
 ---@type table<integer, table<string, boolean>>
@@ -51,6 +61,32 @@ end
 ---@return string?
 function M.current_view_name()
   return current_view
+end
+
+---@return boolean
+function M.is_calendar_view()
+  return current_view == 'month' or current_view == 'week'
+end
+
+---@return pending.CalendarState
+local function ensure_calendar_state()
+  if not _calendar_state then
+    local now = os.date('*t') --[[@as osdate]]
+    local today = os.date('%Y-%m-%d') --[[@as string]]
+    _calendar_state = {
+      year = now.year,
+      month = now.month,
+      week_start = views.monday_of(today),
+      selected = today,
+      last_list_view = current_view or 'category',
+    }
+  end
+  return _calendar_state
+end
+
+---@return pending.CalendarState?
+function M.calendar_state()
+  return _calendar_state
 end
 
 ---@param s pending.Store?
@@ -203,6 +239,27 @@ local function apply_inline_row(bufnr, row, m, icons)
       virt_text = { { icons.category .. ' ', 'PendingHeader' } },
       virt_text_pos = 'overlay',
       priority = 100,
+      invalidate = true,
+    })
+  elseif m.type == 'day_header' or m.type == 'week_header' then
+    local line = vim.api.nvim_buf_get_lines(bufnr, row, row + 1, false)[1] or ''
+    vim.api.nvim_buf_set_extmark(bufnr, ns_inline, row, 0, {
+      end_col = #line,
+      hl_group = 'PendingWeekHeader',
+      invalidate = true,
+    })
+  elseif m.type == 'month_header' then
+    local line = vim.api.nvim_buf_get_lines(bufnr, row, row + 1, false)[1] or ''
+    vim.api.nvim_buf_set_extmark(bufnr, ns_inline, row, 0, {
+      end_col = #line,
+      hl_group = 'PendingCalendarHeader',
+      invalidate = true,
+    })
+  elseif m.type == 'weekday_header' then
+    local line = vim.api.nvim_buf_get_lines(bufnr, row, row + 1, false)[1] or ''
+    vim.api.nvim_buf_set_extmark(bufnr, ns_inline, row, 0, {
+      end_col = #line,
+      hl_group = 'PendingCalendarWeekday',
       invalidate = true,
     })
   end
@@ -451,7 +508,7 @@ function M.get_fold()
   if not m then
     return '0'
   end
-  if m.type == 'header' then
+  if m.type == 'header' or m.type == 'day_header' then
     return '>1'
   elseif m.type == 'task' then
     return '1'
@@ -584,6 +641,98 @@ local function apply_extmarks(bufnr, line_meta)
   end
 end
 
+---@param bufnr integer
+---@param line_meta pending.LineMeta[]
+---@param by_date table<string, pending.Task[]>
+local function apply_calendar_extmarks(bufnr, line_meta, by_date)
+  local today = os.date('%Y-%m-%d') --[[@as string]]
+  local cs = _calendar_state
+  local selected = cs and cs.selected or today
+  local cw = views.CELL_WIDTH
+
+  for i, m in ipairs(line_meta) do
+    local row = i - 1
+    if m.type == 'week' and m.dates then
+      for col_idx, cell in ipairs(m.dates) do
+        if cell.day ~= 0 and not cell.adjacent then
+          local col_start = (col_idx - 1) * cw
+          local col_end = col_start + cw
+          local hl = nil
+
+          if cell.date == selected then
+            hl = 'PendingCalendarSelected'
+          elseif cell.date == today then
+            hl = 'PendingCalendarToday'
+          elseif cell.date and by_date[cell.date] then
+            local summary = views.date_task_summary(by_date[cell.date])
+            if summary.has_overdue then
+              hl = 'PendingCalendarOverdue'
+            elseif summary.all_done then
+              hl = 'PendingCalendarDone'
+            elseif summary.count > 0 then
+              hl = 'PendingCalendarDue'
+            end
+          end
+
+          if hl then
+            vim.api.nvim_buf_set_extmark(bufnr, ns_inline, row, col_start, {
+              end_col = col_end,
+              hl_group = hl,
+              invalidate = true,
+            })
+          end
+        elseif cell.adjacent then
+          local col_start = (col_idx - 1) * cw
+          local col_end = col_start + cw
+          vim.api.nvim_buf_set_extmark(bufnr, ns_inline, row, col_start, {
+            end_col = col_end,
+            hl_group = 'PendingCalendarAdjacent',
+            invalidate = true,
+          })
+        end
+      end
+    end
+  end
+end
+
+---@param line integer
+---@param col integer
+---@return string?
+function M.date_at_cursor(line, col)
+  local m = _meta[line]
+  if not m or m.type ~= 'week' or not m.dates then
+    return nil
+  end
+  local col_idx = math.floor(col / views.CELL_WIDTH) + 1
+  if col_idx < 1 or col_idx > 7 then
+    return nil
+  end
+  local cell = m.dates[col_idx]
+  if not cell or cell.day == 0 then
+    return nil
+  end
+  return cell.date
+end
+
+---@param date string
+local function snap_cursor_to_date(date)
+  if not task_winid or not vim.api.nvim_win_is_valid(task_winid) then
+    return
+  end
+  local cw = views.CELL_WIDTH
+  for row, m in ipairs(_meta) do
+    if m.type == 'week' and m.dates then
+      for col_idx, cell in ipairs(m.dates) do
+        if cell.date == date then
+          local col = (col_idx - 1) * cw + 1
+          pcall(vim.api.nvim_win_set_cursor, task_winid, { row, col })
+          return
+        end
+      end
+    end
+  end
+end
+
 local function setup_highlights()
   vim.api.nvim_set_hl(0, 'PendingHeader', { link = 'Title', default = true })
   vim.api.nvim_set_hl(0, 'PendingDue', { link = 'DiagnosticHint', default = true })
@@ -600,6 +749,15 @@ local function setup_highlights()
   vim.api.nvim_set_hl(0, 'PendingForge', { link = 'DiagnosticInfo', default = true })
   vim.api.nvim_set_hl(0, 'PendingForgeClosed', { link = 'Comment', default = true })
   vim.api.nvim_set_hl(0, 'PendingDetailMeta', { link = 'Comment', default = true })
+  vim.api.nvim_set_hl(0, 'PendingCalendarHeader', { link = 'Title', default = true })
+  vim.api.nvim_set_hl(0, 'PendingCalendarWeekday', { link = 'Comment', default = true })
+  vim.api.nvim_set_hl(0, 'PendingCalendarToday', { bold = true, underline = true, default = true })
+  vim.api.nvim_set_hl(0, 'PendingCalendarSelected', { reverse = true, default = true })
+  vim.api.nvim_set_hl(0, 'PendingCalendarOverdue', { link = 'DiagnosticError', default = true })
+  vim.api.nvim_set_hl(0, 'PendingCalendarDue', { link = 'DiagnosticInfo', default = true })
+  vim.api.nvim_set_hl(0, 'PendingCalendarDone', { link = 'DiagnosticOk', default = true })
+  vim.api.nvim_set_hl(0, 'PendingCalendarAdjacent', { link = 'NonText', default = true })
+  vim.api.nvim_set_hl(0, 'PendingWeekHeader', { link = 'Title', default = true })
 end
 
 ---@return string
@@ -625,7 +783,9 @@ function M.get_foldtext()
 end
 
 local function snapshot_folds(bufnr)
-  if current_view ~= 'category' or not config.resolve_folding().enabled then
+  if
+    (current_view ~= 'category' and current_view ~= 'week') or not config.resolve_folding().enabled
+  then
     return
   end
   for _, winid in ipairs(vim.fn.win_findbuf(bufnr)) do
@@ -704,6 +864,48 @@ local function restore_folds(bufnr)
   end
 end
 
+---@type string?
+local _calendar_keymap_view = nil
+
+local _calendar_keys = { 'l', 'h', 'j', 'k', 'L', 'H', 't', '<CR>' }
+
+---@param bufnr integer
+---@return nil
+local function clear_calendar_keymaps(bufnr)
+  if not _calendar_keymap_view then
+    return
+  end
+  _calendar_keymap_view = nil
+  for _, key in ipairs(_calendar_keys) do
+    pcall(vim.keymap.del, 'n', key, { buffer = bufnr })
+  end
+end
+
+---@param bufnr integer
+---@return nil
+local function set_calendar_keymaps(bufnr)
+  if _calendar_keymap_view == current_view then
+    return
+  end
+  clear_calendar_keymaps(bufnr)
+  _calendar_keymap_view = current_view
+  local kopts = { buffer = bufnr, silent = true, nowait = true }
+  if current_view == 'month' then
+    vim.keymap.set('n', 'l', M.calendar_next_day, kopts)
+    vim.keymap.set('n', 'h', M.calendar_prev_day, kopts)
+    vim.keymap.set('n', 'j', M.calendar_next_week, kopts)
+    vim.keymap.set('n', 'k', M.calendar_prev_week, kopts)
+    vim.keymap.set('n', 'L', M.calendar_next_month, kopts)
+    vim.keymap.set('n', 'H', M.calendar_prev_month, kopts)
+    vim.keymap.set('n', 't', M.calendar_today, kopts)
+    vim.keymap.set('n', '<CR>', M.calendar_select, kopts)
+  elseif current_view == 'week' then
+    vim.keymap.set('n', 'L', M.calendar_week_next, kopts)
+    vim.keymap.set('n', 'H', M.calendar_week_prev, kopts)
+    vim.keymap.set('n', 't', M.calendar_today, kopts)
+  end
+end
+
 ---@param bufnr? integer
 ---@return nil
 function M.render(bufnr)
@@ -713,8 +915,13 @@ function M.render(bufnr)
   end
 
   current_view = current_view or config.get().view.default
-  local view_label = current_view == 'priority' and 'queue' or current_view
-  vim.api.nvim_buf_set_name(bufnr, 'pending://' .. view_label)
+  local view_labels = {
+    category = 'category',
+    priority = 'queue',
+    month = 'calendar/month',
+    week = 'calendar/week',
+  }
+  vim.api.nvim_buf_set_name(bufnr, 'pending://' .. (view_labels[current_view] or current_view))
   local all_tasks = _store and _store:active_tasks() or {}
   local tasks = {}
   for _, task in ipairs(all_tasks) do
@@ -724,7 +931,12 @@ function M.render(bufnr)
   end
 
   local lines, line_meta
-  if current_view == 'priority' then
+  local cs = _calendar_state
+  if current_view == 'month' and cs then
+    lines, line_meta = views.month_view(tasks, cs.year, cs.month)
+  elseif current_view == 'week' and cs then
+    lines, line_meta = views.week_view(tasks, cs.week_start)
+  elseif current_view == 'priority' then
     lines, line_meta = views.priority_view(tasks)
   else
     lines, line_meta = views.category_view(tasks)
@@ -754,12 +966,22 @@ function M.render(bufnr)
   vim.bo[bufnr].modified = false
   vim.bo[bufnr].undolevels = saved
 
-  setup_syntax(bufnr)
+  if current_view == 'month' then
+    vim.bo[bufnr].modifiable = false
+  else
+    setup_syntax(bufnr)
+  end
   apply_extmarks(bufnr, line_meta)
 
+  if current_view == 'month' then
+    local by_date = views.index_tasks_by_date(tasks)
+    apply_calendar_extmarks(bufnr, line_meta, by_date)
+  end
+
   local folding = config.resolve_folding()
+  local fold_views = { category = true, week = true }
   for _, winid in ipairs(vim.fn.win_findbuf(bufnr)) do
-    if current_view == 'category' and folding.enabled then
+    if fold_views[current_view] and folding.enabled then
       vim.wo[winid].foldmethod = 'expr'
       vim.wo[winid].foldexpr = 'v:lua.require("pending.buffer").get_fold()'
       vim.wo[winid].foldlevel = 99
@@ -775,16 +997,179 @@ function M.render(bufnr)
     end
   end
   restore_folds(bufnr)
+
+  if M.is_calendar_view() then
+    set_calendar_keymaps(bufnr)
+  else
+    clear_calendar_keymaps(bufnr)
+  end
+
+  if current_view == 'month' and _calendar_state and _calendar_state.selected then
+    snap_cursor_to_date(_calendar_state.selected)
+  end
 end
 
 ---@return nil
 function M.toggle_view()
   snapshot_folds(task_bufnr)
-  if current_view == 'category' then
+  if current_view == 'month' or current_view == 'week' then
+    local cs = ensure_calendar_state()
+    current_view = cs.last_list_view or 'category'
+  elseif current_view == 'category' then
     current_view = 'priority'
   else
     current_view = 'category'
   end
+  M.render()
+end
+
+---@return nil
+function M.switch_to_month()
+  local cs = ensure_calendar_state()
+  if current_view ~= 'month' and current_view ~= 'week' then
+    cs.last_list_view = (current_view or 'category') --[[@as 'category'|'priority']]
+  end
+  snapshot_folds(task_bufnr)
+  current_view = 'month'
+  M.render()
+end
+
+---@return nil
+function M.switch_to_week()
+  local cs = ensure_calendar_state()
+  if current_view ~= 'month' and current_view ~= 'week' then
+    cs.last_list_view = (current_view or 'category') --[[@as 'category'|'priority']]
+  end
+  if current_view == 'month' and cs.selected then
+    cs.week_start = views.monday_of(cs.selected)
+  end
+  snapshot_folds(task_bufnr)
+  current_view = 'week'
+  M.render()
+end
+
+---@return nil
+function M.calendar_select()
+  if current_view ~= 'month' then
+    return
+  end
+  local pos = vim.api.nvim_win_get_cursor(0)
+  local date = M.date_at_cursor(pos[1], pos[2])
+  if date then
+    local cs = ensure_calendar_state()
+    cs.selected = date
+    cs.week_start = views.monday_of(date)
+    M.switch_to_week()
+  end
+end
+
+---@param delta integer
+local function move_calendar_day(delta)
+  local cs = ensure_calendar_state()
+  if not cs.selected then
+    return
+  end
+  cs.selected = views.add_days(cs.selected, delta)
+  if current_view == 'month' then
+    local y, m = cs.selected:match('^(%d+)-(%d+)')
+    local ny, nm = tonumber(y), tonumber(m)
+    if ny ~= cs.year or nm ~= cs.month then
+      cs.year = ny --[[@as integer]]
+      cs.month = nm --[[@as integer]]
+      M.render()
+    else
+      M.render()
+    end
+  end
+end
+
+---@return nil
+function M.calendar_next_day()
+  move_calendar_day(1)
+end
+
+---@return nil
+function M.calendar_prev_day()
+  move_calendar_day(-1)
+end
+
+---@return nil
+function M.calendar_next_week()
+  move_calendar_day(7)
+end
+
+---@return nil
+function M.calendar_prev_week()
+  move_calendar_day(-7)
+end
+
+---@return nil
+function M.calendar_next_month()
+  local cs = ensure_calendar_state()
+  cs.month = cs.month + 1
+  if cs.month > 12 then
+    cs.month = 1
+    cs.year = cs.year + 1
+  end
+  local max_day =
+    tonumber(os.date('%d', os.time({ year = cs.year, month = cs.month + 1, day = 0 }))) --[[@as integer]]
+  local sel_day = tonumber(cs.selected and cs.selected:match('%-(%d+)$') or '1') --[[@as integer]]
+  if sel_day > max_day then
+    sel_day = max_day
+  end
+  cs.selected = string.format('%04d-%02d-%02d', cs.year, cs.month, sel_day)
+  M.render()
+end
+
+---@return nil
+function M.calendar_prev_month()
+  local cs = ensure_calendar_state()
+  cs.month = cs.month - 1
+  if cs.month < 1 then
+    cs.month = 12
+    cs.year = cs.year - 1
+  end
+  local max_day =
+    tonumber(os.date('%d', os.time({ year = cs.year, month = cs.month + 1, day = 0 }))) --[[@as integer]]
+  local sel_day = tonumber(cs.selected and cs.selected:match('%-(%d+)$') or '1') --[[@as integer]]
+  if sel_day > max_day then
+    sel_day = max_day
+  end
+  cs.selected = string.format('%04d-%02d-%02d', cs.year, cs.month, sel_day)
+  M.render()
+end
+
+---@return nil
+function M.calendar_today()
+  local cs = ensure_calendar_state()
+  local today = os.date('%Y-%m-%d') --[[@as string]]
+  local now = os.date('*t') --[[@as osdate]]
+  cs.selected = today
+  cs.year = now.year --[[@as integer]]
+  cs.month = now.month --[[@as integer]]
+  cs.week_start = views.monday_of(today)
+  M.render()
+end
+
+---@return nil
+function M.calendar_week_next()
+  if current_view ~= 'week' then
+    return
+  end
+  local cs = ensure_calendar_state()
+  cs.week_start = views.add_days(cs.week_start, 7)
+  cs.selected = cs.week_start
+  M.render()
+end
+
+---@return nil
+function M.calendar_week_prev()
+  if current_view ~= 'week' then
+    return
+  end
+  local cs = ensure_calendar_state()
+  cs.week_start = views.add_days(cs.week_start, -7)
+  cs.selected = cs.week_start
   M.render()
 end
 

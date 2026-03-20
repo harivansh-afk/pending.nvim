@@ -407,6 +407,12 @@ function M._setup_buf_mappings(bufnr)
     open_link = function()
       M.open_link()
     end,
+    week_view = function()
+      buffer.switch_to_week()
+    end,
+    month_view = function()
+      buffer.switch_to_month()
+    end,
   }
 
   for name, fn in pairs(actions) do
@@ -1688,6 +1694,9 @@ function M.command(args)
     M.filter(rest)
   elseif cmd == 'undo' then
     M.undo_write()
+  elseif cmd == 'calendar' then
+    M.open()
+    buffer.switch_to_month()
   else
     log.error('Unknown subcommand: ' .. cmd)
   end

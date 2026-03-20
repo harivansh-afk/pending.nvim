@@ -84,6 +84,8 @@
 ---@field cancelled? string|false
 ---@field edit_notes? string|false
 ---@field open_link? string|false
+---@field week_view? string|false
+---@field month_view? string|false
 
 ---@class pending.CategoryViewConfig
 ---@field order? string[]
@@ -92,11 +94,18 @@
 ---@class pending.QueueViewConfig
 ---@field sort? string[]
 
+---@class pending.CalendarViewConfig
+---@field first_day? integer
+---@field show_adjacent? boolean
+---@field week_numbers? boolean
+---@field unscheduled? boolean
+
 ---@class pending.ViewConfig
 ---@field default? 'category'|'priority'
 ---@field eol_format? string
 ---@field category? pending.CategoryViewConfig
 ---@field queue? pending.QueueViewConfig
+---@field calendar? pending.CalendarViewConfig
 
 ---@class pending.Config
 ---@field data_path string
@@ -139,6 +148,12 @@ local defaults = {
     queue = {
       sort = { 'status', 'priority', 'due', 'order', 'id' },
     },
+    calendar = {
+      first_day = 1,
+      show_adjacent = true,
+      week_numbers = false,
+      unscheduled = true,
+    },
   },
   keymaps = {
     close = 'q',
@@ -162,8 +177,10 @@ local defaults = {
     recur = 'gr',
     move_down = 'J',
     move_up = 'K',
-    wip = 'gw',
-    blocked = 'gb',
+    wip = 'gW',
+    blocked = 'gB',
+    week_view = 'gw',
+    month_view = 'gm',
     cancelled = 'g/',
     edit_notes = 'ge',
     open_link = 'gx',

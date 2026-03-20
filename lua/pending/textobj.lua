@@ -11,6 +11,12 @@ local function dbg(...)
   log.debug(string.format(...))
 end
 
+---@param m pending.LineMeta
+---@return boolean
+local function is_header(m)
+  return m.type == 'header' or m.type == 'day_header'
+end
+
 ---@param lnum integer
 ---@param meta pending.LineMeta[]
 ---@return string
@@ -79,11 +85,11 @@ function M.category_bounds(row, meta)
     return nil, nil
   end
 
-  if m.type == 'header' then
+  if is_header(m) then
     header_row = row
   else
     for r = row, 1, -1 do
-      if meta[r] and meta[r].type == 'header' then
+      if meta[r] and is_header(meta[r]) then
         header_row = r
         break
       end
@@ -97,7 +103,7 @@ function M.category_bounds(row, meta)
   local last_row = header_row
   local total = #meta
   for r = header_row + 1, total do
-    if meta[r].type == 'header' then
+    if is_header(meta[r]) then
       break
     end
     last_row = r
@@ -185,7 +191,7 @@ function M.a_category(count)
     return
   end
   local view = buffer.current_view_name()
-  if view == 'priority' then
+  if view == 'priority' or view == 'month' then
     return
   end
 
@@ -223,7 +229,7 @@ function M.i_category(count)
     return
   end
   local view = buffer.current_view_name()
-  if view == 'priority' then
+  if view == 'priority' or view == 'month' then
     return
   end
 
@@ -266,7 +272,7 @@ function M.next_header(count)
     return
   end
   local view = buffer.current_view_name()
-  if view == 'priority' then
+  if view == 'priority' or view == 'month' then
     return
   end
 
@@ -275,7 +281,7 @@ function M.next_header(count)
   local found = 0
   count = math.max(1, count)
   for r = row + 1, #meta do
-    if meta[r] and meta[r].type == 'header' then
+    if meta[r] and is_header(meta[r]) then
       found = found + 1
       dbg(
         'next_header: found header at row=%d, cat=%s, found=%d/%d',
@@ -304,7 +310,7 @@ function M.prev_header(count)
     return
   end
   local view = buffer.current_view_name()
-  if view == 'priority' then
+  if view == 'priority' or view == 'month' then
     return
   end
 
@@ -313,7 +319,7 @@ function M.prev_header(count)
   local found = 0
   count = math.max(1, count)
   for r = row - 1, 1, -1 do
-    if meta[r] and meta[r].type == 'header' then
+    if meta[r] and is_header(meta[r]) then
       found = found + 1
       dbg(
         'prev_header: found header at row=%d, cat=%s, found=%d/%d',

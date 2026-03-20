@@ -231,7 +231,8 @@ end, {
   nargs = '*',
   complete = function(arg_lead, cmd_line)
     local pending = require('pending')
-    local subcmds = { 'add', 'archive', 'auth', 'done', 'due', 'edit', 'filter', 'undo' }
+    local subcmds =
+      { 'add', 'archive', 'auth', 'calendar', 'done', 'due', 'edit', 'filter', 'undo' }
     for _, b in ipairs(pending.sync_backends()) do
       table.insert(subcmds, b)
     end
@@ -431,6 +432,14 @@ end)
 vim.keymap.set('x', '<Plug>(pending-priority-down-visual)', function()
   vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes('<Esc>', true, false, true), 'nx', false)
   require('pending').decrement_priority_visual()
+end)
+
+vim.keymap.set('n', '<Plug>(pending-month-view)', function()
+  require('pending.buffer').switch_to_month()
+end)
+
+vim.keymap.set('n', '<Plug>(pending-week-view)', function()
+  require('pending.buffer').switch_to_week()
 end)
 
 vim.keymap.set('n', '<Plug>(pending-filter)', function()
