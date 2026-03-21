@@ -491,7 +491,11 @@ function M.agenda_view(tasks, start_date, num_days)
   local today = os.date('%Y-%m-%d') --[[@as string]]
   local end_date = add_days(start_date, num_days - 1)
   local by_date = M.index_tasks_by_date(tasks)
-  local sep = string.rep('─', 26)
+  local sep = cal_cfg.separator
+  if sep == nil then
+    sep = string.rep('─', 26)
+  end
+  local day_fmt = cal_cfg.day_format
   local lines, meta = {}, {}
 
   table.insert(lines, format_period_title(start_date, end_date, num_days))
@@ -509,7 +513,7 @@ function M.agenda_view(tasks, start_date, num_days)
     if #overdue > 0 then
       table.insert(lines, '')
       table.insert(meta, { type = 'blank' })
-      table.insert(lines, 'Overdue ' .. sep)
+      table.insert(lines, sep and sep ~= '' and ('Overdue ' .. sep) or 'Overdue')
       table.insert(meta, { type = 'day_header', date = nil })
       sort_tasks(overdue)
       for _, t in ipairs(overdue) do
@@ -528,21 +532,24 @@ function M.agenda_view(tasks, start_date, num_days)
       month = tonumber(dm) --[[@as integer]],
       day = tonumber(dd) --[[@as integer]],
     })
-    local weekday = os.date('%a', dt) --[[@as string]]
-    local day_num = tonumber(dd) --[[@as integer]]
-
     table.insert(lines, '')
     table.insert(meta, { type = 'blank' })
 
-    local header_text = weekday .. ' ' .. day_num
-    if num_days > 7 then
-      header_text = header_text
-        .. ' '
-        .. (
-          os.date('%b', dt) --[[@as string]]
-        )
+    local header_text
+    if day_fmt then
+      header_text = os.date(day_fmt, dt) --[[@as string]]
+    else
+      local weekday = os.date('%a', dt) --[[@as string]]
+      local day_num = tonumber(dd) --[[@as integer]]
+      header_text = weekday .. ' ' .. day_num
+      if num_days > 7 then
+        header_text = header_text .. ' ' .. (os.date('%b', dt) --[[@as string]])
+      end
     end
-    table.insert(lines, header_text .. ' ' .. sep)
+    if sep and sep ~= '' then
+      header_text = header_text .. ' ' .. sep
+    end
+    table.insert(lines, header_text)
     table.insert(meta, { type = 'day_header', date = date })
 
     local day_tasks = by_date[date] or {}
@@ -564,7 +571,7 @@ function M.agenda_view(tasks, start_date, num_days)
     if #unsched > 0 then
       table.insert(lines, '')
       table.insert(meta, { type = 'blank' })
-      table.insert(lines, 'Unscheduled ' .. sep)
+      table.insert(lines, sep and sep ~= '' and ('Unscheduled ' .. sep) or 'Unscheduled')
       table.insert(meta, { type = 'day_header', date = nil })
       sort_tasks(unsched)
       for _, t in ipairs(unsched) do

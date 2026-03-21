@@ -687,7 +687,8 @@ end
 
 local function snapshot_folds(bufnr)
   if
-    (current_view ~= 'category' and current_view ~= 'week') or not config.resolve_folding().enabled
+    (current_view ~= 'category' and current_view ~= 'week' and current_view ~= 'month')
+    or not config.resolve_folding().enabled
   then
     return
   end
@@ -859,7 +860,7 @@ function M.render(bufnr)
   apply_extmarks(bufnr, line_meta)
 
   local folding = config.resolve_folding()
-  local fold_views = { category = true, week = true }
+  local fold_views = { category = true, week = true, month = true }
   for _, winid in ipairs(vim.fn.win_findbuf(bufnr)) do
     if fold_views[current_view] and folding.enabled then
       vim.wo[winid].foldmethod = 'expr'

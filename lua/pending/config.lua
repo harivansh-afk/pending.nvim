@@ -96,6 +96,8 @@
 
 ---@class pending.CalendarViewConfig
 ---@field first_day? integer
+---@field day_format? string
+---@field separator? string|false
 ---@field unscheduled? boolean
 ---@field show_overdue? boolean
 
@@ -148,6 +150,7 @@ local defaults = {
       sort = { 'status', 'priority', 'due', 'order', 'id' },
     },
     calendar = {
+      separator = string.rep('─', 26),
       unscheduled = true,
       show_overdue = true,
     },
