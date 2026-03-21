@@ -95,7 +95,7 @@
 ---@field sort? string[]
 
 ---@class pending.CalendarViewConfig
----@field first_day? integer
+---@field first_day? string|integer
 ---@field day_format? string
 ---@field separator? string|false
 ---@field unscheduled? boolean
@@ -239,6 +239,26 @@ end
 ---@return nil
 function M.reset()
   _resolved = nil
+end
+
+---@type table<string, integer>
+local day_names = {
+  monday = 1,
+  tuesday = 2,
+  wednesday = 3,
+  thursday = 4,
+  friday = 5,
+  saturday = 6,
+  sunday = 7,
+}
+
+---@return integer
+function M.resolve_first_day()
+  local raw = (M.get().view.calendar or {}).first_day
+  if type(raw) == 'string' then
+    return day_names[raw:lower()] or 1
+  end
+  return raw or 1
 end
 
 ---@return pending.ResolvedFolding

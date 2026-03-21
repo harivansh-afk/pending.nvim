@@ -71,7 +71,7 @@ local function ensure_calendar_state()
   if not _calendar_state then
     local today = os.date('%Y-%m-%d') --[[@as string]]
     _calendar_state = {
-      start_date = views.week_start_of(today, (config.get().view.calendar or {}).first_day or 1),
+      start_date = views.week_start_of(today, config.resolve_first_day()),
       num_days = 7,
       last_list_view = (current_view or 'category') --[[@as 'category'|'priority']],
     }
@@ -935,7 +935,7 @@ function M.switch_to_week()
   end
   snapshot_folds(task_bufnr)
   cs.start_date =
-    views.week_start_of(target_date, (config.get().view.calendar or {}).first_day or 1)
+    views.week_start_of(target_date, config.resolve_first_day())
   cs.num_days = 7
   _calendar_keymaps_active = false
   current_view = 'week'
@@ -997,7 +997,7 @@ function M.calendar_today()
   end
   local cs = ensure_calendar_state()
   if current_view == 'week' then
-    cs.start_date = views.week_start_of(today, (config.get().view.calendar or {}).first_day or 1)
+    cs.start_date = views.week_start_of(today, config.resolve_first_day())
     cs.num_days = 7
   else
     local now = os.date('*t') --[[@as osdate]]
