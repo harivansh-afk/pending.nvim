@@ -36,10 +36,13 @@ local function apply_forge_extmarks(bufnr, line_meta)
           priority = 50,
         }
         if icon ~= '' then
-          opts.virt_text = { { icon, hl } }
+          opts.virt_text = { { icon .. ' ', hl } }
           opts.virt_text_pos = 'inline'
         end
-        vim.api.nvim_buf_set_extmark(bufnr, ns_forge, row, span.col_start, opts)
+        local line_len = #(vim.api.nvim_buf_get_lines(bufnr, row, row + 1, false)[1] or '')
+        if span.col_start <= line_len then
+          vim.api.nvim_buf_set_extmark(bufnr, ns_forge, row, span.col_start, opts)
+        end
       end
     end
   end
