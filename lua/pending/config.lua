@@ -96,6 +96,7 @@
 
 ---@class pending.CalendarViewConfig
 ---@field first_day? string|integer
+---@field title_format? string
 ---@field day_format? string
 ---@field separator? string|false
 ---@field unscheduled? boolean

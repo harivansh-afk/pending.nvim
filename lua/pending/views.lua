@@ -456,6 +456,7 @@ end
 ---@param num_days integer
 ---@return string
 local function format_period_title(start_date, end_date, num_days)
+  local cal_cfg = config.get().view.calendar or {}
   local sy, sm, sd = start_date:match('^(%d+)-(%d+)-(%d+)')
   local start_t = os.time({
     year = tonumber(sy) --[[@as integer]],
@@ -471,6 +472,12 @@ local function format_period_title(start_date, end_date, num_days)
     month = tonumber(em) --[[@as integer]],
     day = tonumber(ed) --[[@as integer]],
   })
+  local title_fmt = cal_cfg.title_format
+  if title_fmt then
+    local s = os.date(title_fmt, start_t) --[[@as string]]
+    local e = os.date(title_fmt, end_t) --[[@as string]]
+    return s .. ' \xe2\x80\x93 ' .. e
+  end
   local start_fmt = os.date('%b %d', start_t) --[[@as string]]
   local end_fmt
   if sm == em then
