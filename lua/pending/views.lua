@@ -550,7 +550,11 @@ function M.agenda_view(tasks, start_date, num_days)
       local day_num = tonumber(dd) --[[@as integer]]
       header_text = weekday .. ' ' .. day_num
       if num_days > 7 then
-        header_text = header_text .. ' ' .. (os.date('%b', dt) --[[@as string]])
+        header_text = header_text
+          .. ' '
+          .. (
+            os.date('%b', dt) --[[@as string]]
+          )
       end
     end
     if sep and sep ~= '' then

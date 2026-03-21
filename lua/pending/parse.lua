@@ -1,5 +1,4 @@
 local config = require('pending.config')
-local forge = require('pending.forge')
 local log = require('pending.log')
 
 ---@class pending.Metadata

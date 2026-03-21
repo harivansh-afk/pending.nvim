@@ -288,10 +288,6 @@ function M._api_args(ref)
   return backend:api_args(ref)
 end
 
----@param ref pending.ForgeRef
----@param cache? pending.ForgeCache
----@return string text
----@return string hl_group
 ---@param forge_name string
 ---@return string
 function M.icon(forge_name)
@@ -300,6 +296,10 @@ function M.icon(forge_name)
   return cfg.icon or (backend and backend.default_icon or '')
 end
 
+---@param ref pending.ForgeRef
+---@param cache? pending.ForgeCache
+---@return string text
+---@return string hl_group
 function M.format_label(ref, cache)
   local cfg = config.get().forge or {}
   local forge_cfg = cfg[ref.forge] or {}

@@ -31,12 +31,12 @@ local function apply_forge_extmarks(bufnr, line_meta)
         end
         local icon = forge.icon(span.ref.forge)
         local opts = {
-          end_col  = span.col_end,
+          end_col = span.col_end,
           hl_group = hl,
           priority = 50,
         }
         if icon ~= '' then
-          opts.virt_text     = { { icon, hl } }
+          opts.virt_text = { { icon, hl } }
           opts.virt_text_pos = 'inline'
         end
         vim.api.nvim_buf_set_extmark(bufnr, ns_forge, row, span.col_start, opts)
@@ -962,8 +962,7 @@ function M.switch_to_week()
     end
   end
   snapshot_folds(task_bufnr)
-  cs.start_date =
-    views.week_start_of(target_date, config.resolve_first_day())
+  cs.start_date = views.week_start_of(target_date, config.resolve_first_day())
   cs.num_days = 7
   _calendar_keymaps_active = false
   current_view = 'week'
