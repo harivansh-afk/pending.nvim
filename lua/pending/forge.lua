@@ -292,6 +292,14 @@ end
 ---@param cache? pending.ForgeCache
 ---@return string text
 ---@return string hl_group
+---@param forge_name string
+---@return string
+function M.icon(forge_name)
+  local cfg = (config.get().forge or {})[forge_name] or {}
+  local backend = _by_name[forge_name]
+  return cfg.icon or (backend and backend.default_icon or '')
+end
+
 function M.format_label(ref, cache)
   local cfg = config.get().forge or {}
   local forge_cfg = cfg[ref.forge] or {}

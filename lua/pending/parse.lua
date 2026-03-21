@@ -545,7 +545,6 @@ function M.body(text)
   local date_pattern_any = '^' .. vim.pesc(dk) .. ':(.+)$'
   local rec_pattern = '^' .. vim.pesc(rk) .. ':(%S+)$'
   local desc_tokens = {}
-  local forge_tokens = {}
 
   for _, token in ipairs(tokens) do
     local consumed = false
@@ -620,17 +619,10 @@ function M.body(text)
     end
 
     if not consumed then
-      if forge.parse_ref(token) then
-        table.insert(forge_tokens, token)
-      else
-        table.insert(desc_tokens, token)
-      end
+      table.insert(desc_tokens, token)
     end
   end
 
-  for _, ft in ipairs(forge_tokens) do
-    table.insert(desc_tokens, ft)
-  end
   local description = table.concat(desc_tokens, ' ')
 
   return description, metadata

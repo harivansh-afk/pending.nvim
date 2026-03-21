@@ -14,6 +14,36 @@ local task_bufnr = nil
 local task_winid = nil
 local ns_eol = vim.api.nvim_create_namespace('pending_eol')
 local ns_inline = vim.api.nvim_create_namespace('pending_inline')
+local ns_forge = vim.api.nvim_create_namespace('pending_forge')
+
+---@param bufnr integer
+---@param line_meta pending.LineMeta[]
+local function apply_forge_extmarks(bufnr, line_meta)
+  local forge = require('pending.forge')
+  vim.api.nvim_buf_clear_namespace(bufnr, ns_forge, 0, -1)
+  for i, m in ipairs(line_meta) do
+    if m.type == 'task' and m.forge_spans then
+      local row = i - 1
+      for _, span in ipairs(m.forge_spans) do
+        local hl = 'PendingForge'
+        if span.cache and (span.cache.state == 'closed' or span.cache.state == 'merged') then
+          hl = 'PendingForgeClosed'
+        end
+        local icon = forge.icon(span.ref.forge)
+        local opts = {
+          end_col  = span.col_end,
+          hl_group = hl,
+          priority = 50,
+        }
+        if icon ~= '' then
+          opts.virt_text     = { { icon, hl } }
+          opts.virt_text_pos = 'inline'
+        end
+        vim.api.nvim_buf_set_extmark(bufnr, ns_forge, row, span.col_start, opts)
+      end
+    end
+  end
+end
 ---@type 'category'|'priority'|'month'|'week'|nil
 local current_view = nil
 
@@ -135,6 +165,7 @@ function M.clear_marks(b)
   local bufnr = b or task_bufnr
   vim.api.nvim_buf_clear_namespace(bufnr, ns_eol, 0, -1)
   vim.api.nvim_buf_clear_namespace(bufnr, ns_inline, 0, -1)
+  vim.api.nvim_buf_clear_namespace(bufnr, ns_forge, 0, -1)
 end
 
 ---@param b integer
@@ -218,16 +249,6 @@ local function apply_inline_row(bufnr, row, m, icons)
       priority = 100,
       invalidate = true,
     })
-    if m.forge_spans then
-      for _, span in ipairs(m.forge_spans) do
-        vim.api.nvim_buf_set_extmark(bufnr, ns_inline, row, span.col_start, {
-          end_col = span.col_end,
-          conceal = '',
-          priority = 90,
-          invalidate = true,
-        })
-      end
-    end
   elseif m.type == 'header' then
     local line = vim.api.nvim_buf_get_lines(bufnr, row, row + 1, false)[1] or ''
     vim.api.nvim_buf_set_extmark(bufnr, ns_inline, row, 0, {
@@ -306,6 +327,7 @@ function M.reapply_dirty_inline(bufnr)
     end
     if m then
       vim.api.nvim_buf_clear_namespace(bufnr, ns_inline, row - 1, row)
+      vim.api.nvim_buf_clear_namespace(bufnr, ns_forge, row - 1, row)
       apply_inline_row(bufnr, row - 1, m, icons)
     end
   end
@@ -514,7 +536,7 @@ end
 
 ---@class pending.EolSegment
 ---@field type 'specifier'|'literal'
----@field key? 'c'|'r'|'d'
+---@field key? 'c'|'r'|'d'|'l'
 ---@field text? string
 
 ---@param fmt string
@@ -566,10 +588,10 @@ local function build_eol_virt(segments, m, icons)
         local forge = require('pending.forge')
         local parts = {}
         for j, span in ipairs(m.forge_spans) do
-          local lt, lh = forge.format_label(span.ref, span.cache)
           if j > 1 then
             table.insert(parts, { text = ' ', hl = 'Normal' })
           end
+          local lt, lh = forge.format_label(span.ref, span.cache)
           table.insert(parts, { text = lt, hl = lh })
         end
         resolved[i] = { multi = parts, present = true }
@@ -616,6 +638,7 @@ local function apply_extmarks(bufnr, line_meta)
   local eol_segments = parse_eol_format(cfg.view.eol_format or '%c  %r  %d')
   vim.api.nvim_buf_clear_namespace(bufnr, ns_eol, 0, -1)
   vim.api.nvim_buf_clear_namespace(bufnr, ns_inline, 0, -1)
+  vim.api.nvim_buf_clear_namespace(bufnr, ns_forge, 0, -1)
   log.debug(('apply_extmarks: full render, %d lines'):format(#line_meta))
   for i, m in ipairs(line_meta) do
     log.debug(
@@ -634,6 +657,11 @@ local function apply_extmarks(bufnr, line_meta)
     end
     apply_inline_row(bufnr, row, m, icons)
   end
+  vim.defer_fn(function()
+    if vim.api.nvim_buf_is_valid(bufnr) then
+      apply_forge_extmarks(bufnr, line_meta)
+    end
+  end, 1)
 end
 
 local function setup_highlights()
@@ -1373,5 +1401,6 @@ end
 
 M._parse_detail_frontmatter = parse_detail_frontmatter
 M._build_detail_frontmatter = build_detail_frontmatter
+M._apply_forge_extmarks = apply_forge_extmarks
 
 return M
