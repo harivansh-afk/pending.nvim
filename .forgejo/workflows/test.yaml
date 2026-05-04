@@ -15,6 +15,9 @@ jobs:
         nvim: [stable, nightly]
     name: Test (Neovim ${{ matrix.nvim }})
     steps:
+      - name: Ensure sudo is available
+        run: command -v sudo >/dev/null || (apt-get update && apt-get install -y sudo)
+
       - uses: actions/checkout@v4
 
       - uses: nvim-neorocks/nvim-busted-action@v1

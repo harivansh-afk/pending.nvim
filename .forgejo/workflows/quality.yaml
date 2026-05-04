@@ -35,6 +35,9 @@ jobs:
     needs: changes
     if: ${{ needs.changes.outputs.lua == 'true' }}
     steps:
+      - name: Ensure sudo is available
+        run: command -v sudo >/dev/null || (apt-get update && apt-get install -y sudo)
+
       - uses: actions/checkout@v4
       - uses: cachix/install-nix-action@v31
       - run: nix develop --command stylua --check .
@@ -45,6 +48,9 @@ jobs:
     needs: changes
     if: ${{ needs.changes.outputs.lua == 'true' }}
     steps:
+      - name: Ensure sudo is available
+        run: command -v sudo >/dev/null || (apt-get update && apt-get install -y sudo)
+
       - uses: actions/checkout@v4
       - uses: cachix/install-nix-action@v31
       - run: nix develop --command selene --display-style quiet .
@@ -55,6 +61,9 @@ jobs:
     needs: changes
     if: ${{ needs.changes.outputs.lua == 'true' }}
     steps:
+      - name: Ensure sudo is available
+        run: command -v sudo >/dev/null || (apt-get update && apt-get install -y sudo)
+
       - uses: actions/checkout@v4
       - name: Run Lua LS Type Check
         uses: mrcjkb/lua-typecheck-action@v0
@@ -69,6 +78,9 @@ jobs:
     needs: changes
     if: ${{ needs.changes.outputs.markdown == 'true' }}
     steps:
+      - name: Ensure sudo is available
+        run: command -v sudo >/dev/null || (apt-get update && apt-get install -y sudo)
+
       - uses: actions/checkout@v4
       - uses: cachix/install-nix-action@v31
       - run: nix develop --command prettier --check .
