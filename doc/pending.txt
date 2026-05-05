@@ -252,7 +252,7 @@ COMMANDS                                                    *pending-commands*
 
                                                               *:Pending-done*
 :Pending done [{id}]
-    Mark a task as done without opening the buffer. {id} is the numeric task
+    Mark a task as done without opening the buffer. {id} is the task
     ID. When {id} is omitted and the task buffer is open, the task under the
     cursor is used. Recurring tasks spawn a new pending instance with the
     next due date. >vim
@@ -286,7 +286,7 @@ COMMANDS                                                    *pending-commands*
 
                                                               *:Pending-edit*
 :Pending edit [{id}] [{operations}]
-    Edit metadata on an existing task. {id} is the numeric task ID. When
+    Edit metadata on an existing task. {id} is the task ID. When
     {id} is omitted and the task buffer is open, the task under the cursor
     is used. This makes `:Pending edit +!` work without knowing the ID.
     One or more operations follow: >vim
@@ -316,11 +316,30 @@ COMMANDS                                                    *pending-commands*
     levels of undo are persisted across sessions.
 
                                                               *:Pending-init*
-:Pending init
-    Create a project-local `.pending.json` file in the current working
-    directory. After creation, `:Pending` will use this file instead of the
-    global store (see |pending-store-resolution|). Errors if `.pending.json`
-    already exists in the current directory.
+:Pending init [{path} [{origin}]]
+    Initialize a Markdown task repository. {path} defaults to
+    `~/Documents/GitHub/pending-tasks`. When {origin} is provided it is added
+    as the Git `origin` remote. The command creates the task directory layout,
+    `.pending/index.json`, runs `git init`, and creates an initial commit when
+    there are files to commit. It does not push automatically. >vim
+        :Pending init
+        :Pending init ~/Documents/GitHub/pending-tasks
+        :Pending init ~/Documents/GitHub/pending-tasks git@git.harivan.sh:harivansh-afk/pending-tasks.git
+<
+
+                                                            *:Pending-git*
+:Pending git {action} [{message}]
+    Run Git helpers for a Markdown task store. These commands require
+    `store.backend = "markdown"`. Actions: ~
+        `status`   Show `git status --short --branch`.
+        `pull`     Run `git pull --rebase`.
+        `commit`   Stage task files and commit. {message} overrides the
+                   default commit message.
+        `push`     Push the current branch.
+        `sync`     Refuse unsaved `pending://` edits, save the store, pull
+                   with rebase, commit local task changes, then push.
+
+    If a pull/rebase conflict occurs, sync stops and reports conflicted files.
 
                                                             *:PendingTab*
 :PendingTab
@@ -575,9 +594,10 @@ Queue view: ~                                             *pending-view-queue*
 ==============================================================================
 DETAIL BUFFER                                           *pending-detail-buffer*
 
-Press `ge` (or `keymaps.edit_notes`) on a task to open a markdown detail
-buffer named `pending://task/<id>`. The buffer replaces the task list in
-the same split.
+Press `ge` (or `keymaps.edit_notes`) on a task to open its details. In JSON
+mode this opens a markdown detail buffer named `pending://task/<id>`. In
+Markdown store mode it opens the task's backing `.md` file directly. The
+detail view replaces the task list in the same split.
 
 Layout: ~
 
@@ -591,9 +611,10 @@ The metadata header is not editable — it is rendered via extmarks on
 empty buffer lines. To change metadata, return to the task list and use
 the normal keymaps or `:Pending edit`.
 
-Write (`:w`) saves the notes content (everything below the `---`
-separator) to the `notes` field in the task store. Press `q` to return
-to the task list.
+In JSON mode, write (`:w`) saves the notes content (everything below the
+`---` separator) to the `notes` field in the task store. In Markdown mode,
+write the task file normally; the file body is the task's notes. Press `q` to
+return to the task list from the JSON detail buffer.
 
 ==============================================================================
 FILTERS                                                       *pending-filters*
@@ -783,6 +804,10 @@ Configuration is done via `vim.g.pending`. Set this before the plugin
 loads: >lua
     vim.g.pending = {
       data_path = vim.fn.stdpath('data') .. '/pending/tasks.json',
+      store = {
+        backend = 'json',
+        root = nil,
+      },
       default_category = 'Todo',
       date_format = '%b %d',
       category_syntax = 'cat',
@@ -845,6 +870,22 @@ Fields: ~
                          The directory is created automatically on first save.
                          See |pending-store-resolution| for how the active
                          store is chosen at runtime.
+
+    {store}              (table)
+                         Selects the storage backend. By default pending.nvim
+                         uses the JSON backend and `data_path`. Set
+                         `backend = 'markdown'` and `root` to use one
+                         Markdown file per task: >lua
+                             vim.g.pending = {
+                               store = {
+                                 backend = 'markdown',
+                                 root = '~/Documents/GitHub/pending-tasks',
+                               },
+                             }
+<
+                         In Markdown mode, tasks live under
+                         `root/tasks/<category>/` and Git helpers operate in
+                         `root`.
 
     {default_category}   (string, default: 'Todo')
                          Category assigned to new tasks when no `cat:` token
@@ -1029,22 +1070,31 @@ Fields: ~
 ==============================================================================
 STORE RESOLUTION                                    *pending-store-resolution*
 
-When pending.nvim opens the task buffer it resolves which store file to use:
+pending.nvim supports two store backends:
 
-1. Search upward from `vim.fn.getcwd()` for a file named `.pending.json`.
-2. If found, use that file as the active store (project-local store).
-3. If not found, fall back to `data_path` from |pending-config| (global
-   store).
+- JSON mode, the default, stores all tasks in `data_path`.
+- Markdown mode stores one `.md` file per task under `store.root`.
 
-This means placing a `.pending.json` file in a project root makes that
-project use an isolated task list. Tasks in the project store are completely
-separate from tasks in the global store; there is no aggregation.
-
-To create a project-local store in the current directory: >vim
-    :Pending init
+JSON mode: >lua
+    vim.g.pending = {
+      data_path = vim.fn.stdpath('data') .. '/pending/tasks.json',
+    }
 <
 
-The `:checkhealth pending` report shows which store file is currently active.
+Markdown mode: >lua
+    vim.g.pending = {
+      store = {
+        backend = 'markdown',
+        root = '~/Documents/GitHub/pending-tasks',
+      },
+    }
+<
+
+In Markdown mode, `:Pending init [path] [origin]` creates the backing Git
+repository layout. `:Pending` still opens the same `pending://` agenda
+buffer; the Markdown files are the durable source of truth.
+
+The `:checkhealth pending` report shows which store path is currently active.
 
 ==============================================================================
 HIGHLIGHT GROUPS                                          *pending-highlights*
@@ -1661,12 +1711,13 @@ Highlight groups: ~
 ==============================================================================
 DATA FORMAT                                                    *pending-data*
 
-Tasks are stored as JSON at the active store path (see
-|pending-store-resolution|). The file is safe to edit by hand and
-is forward-compatible — unknown fields are preserved on every read/write cycle
-via the `_extra` table.
+Tasks are stored by the active backend (see |pending-store-resolution|). JSON
+mode writes one JSON file. Markdown mode writes one Markdown file per task.
 
-Schema: >
+JSON files are safe to edit by hand and are forward-compatible — unknown
+fields are preserved on every read/write cycle via the `_extra` table.
+
+JSON schema: >
 
     {
       "version": 1,
@@ -1676,7 +1727,9 @@ Schema: >
 <
 
 Task fields: ~
-    {id}          (integer) Unique, auto-incrementing task identifier.
+    {id}          (integer|string) Unique task identifier. JSON mode uses
+                            auto-incrementing integers; Markdown mode uses
+                            string IDs.
     {description} (string)  Task text as shown in the buffer.
     {status}      (string)  `'pending'`, `'wip'`, `'blocked'`, `'done'`,
                             `'cancelled'`, or `'deleted'`.
@@ -1703,6 +1756,30 @@ Third-party tooling can annotate tasks via `_extra` without data loss.
 The `version` field is checked on load. If the file version is newer than the
 version the plugin supports, loading is aborted with an error message asking
 you to update the plugin.
+
+Markdown store files: ~
+In Markdown mode each task is a file under `tasks/<category>/`: >
+
+    ---
+    id: tsk_01HX6QCF9R2A
+    title: Refactor pending.nvim to filesystem store
+    status: wip
+    category: pending.nvim
+    priority: 2
+    due: 2026-05-08
+    recur:
+    recur_mode:
+    created: 2026-05-05T12:00:00Z
+    modified: 2026-05-05T12:30:00Z
+    completed:
+    order: 1
+    ---
+
+    Free-form Markdown notes live here.
+<
+
+The frontmatter is used for agenda fields. The body is the task's notes. In
+Markdown mode, pressing `ge` on a task opens this backing file directly.
 
 ==============================================================================
 HEALTH CHECK                                                  *pending-health*

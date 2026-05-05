@@ -16,7 +16,7 @@ local parse = require('pending.parse')
 
 ---@class pending.LineMeta
 ---@field type 'task'|'header'|'blank'|'filter'|'week_header'|'day_header'
----@field id? integer
+---@field id? string|integer
 ---@field due? string
 ---@field raw_due? string
 ---@field status? pending.TaskStatus
@@ -113,7 +113,7 @@ local function sort_tasks(tasks)
     if a.order ~= b.order then
       return a.order < b.order
     end
-    return a.id < b.id
+    return tostring(a.id) < tostring(b.id)
   end)
 end
 
@@ -155,13 +155,13 @@ local sort_key_comparators = {
   end,
   id = function(a, b)
     if a.id ~= b.id then
-      return a.id < b.id
+      return tostring(a.id) < tostring(b.id)
     end
     return nil
   end,
   age = function(a, b)
     if a.id ~= b.id then
-      return a.id < b.id
+      return tostring(a.id) < tostring(b.id)
     end
     return nil
   end,

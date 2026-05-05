@@ -123,7 +123,7 @@ end
 
 ---@param tasks pending.Task[]
 ---@param predicates string[]
----@return table<integer, true>
+---@return table<string, true>
 local function compute_hidden_ids(tasks, predicates)
   if #predicates == 0 then
     return {}
@@ -182,6 +182,7 @@ local function compute_hidden_ids(tasks, predicates)
     end
     if not visible then
       hidden[task.id] = true
+      hidden[tostring(task.id)] = true
     end
   end
   return hidden
@@ -644,14 +645,18 @@ function M.done(id_str)
       return
     end
   else
-    id = tonumber(id_str)
-    if not id then
+    id = id_str
+    if not id or id == '' then
       log.error('Invalid task ID: ' .. tostring(id_str))
       return
     end
   end
   local s = get_store()
   s:load()
+  if s.kind == 'json' and type(id) == 'string' and not tonumber(id) then
+    log.error('Invalid task ID: ' .. id)
+    return
+  end
   local task = s:get(id)
   if not task then
     log.error('No task with ID ' .. id .. '.')
@@ -919,6 +924,13 @@ function M.open_detail()
     return
   end
 
+  local s = get_store()
+  local task = s:get(id)
+  if task and task.source and task.source.path then
+    vim.cmd.edit(vim.fn.fnameescape(task.source.path))
+    return
+  end
+
   local detail_bufnr = buffer.open_detail(id)
   if not detail_bufnr then
     return
@@ -1031,7 +1043,7 @@ function M.move_task(direction)
       if a.order ~= b.order then
         return a.order < b.order
       end
-      return a.id < b.id
+      return tostring(a.id) < tostring(b.id)
     end)
     for i, t in ipairs(tasks) do
       s:update(t.id, { order = i })
@@ -1502,7 +1514,8 @@ end
 ---@param rest? string
 ---@return nil
 function M.edit(id_str, rest)
-  local id = id_str and tonumber(id_str)
+  ---@type string|integer|nil
+  local id = id_str and id_str ~= '' and id_str or nil
   if not id then
     local bufnr = buffer.bufnr()
     if bufnr and vim.api.nvim_buf_is_valid(bufnr) then
@@ -1529,6 +1542,10 @@ function M.edit(id_str, rest)
 
   local s = get_store()
   s:load()
+  if s.kind == 'json' and type(id) == 'string' and not tonumber(id) then
+    log.error('Invalid task ID: ' .. id)
+    return
+  end
   local task = s:get(id)
   if not task then
     log.error('No task with ID ' .. id .. '.')
@@ -1676,6 +1693,25 @@ function M.command(args)
   local cmd, rest = args:match('^(%S+)%s*(.*)')
   if cmd == 'add' then
     M.add(rest)
+  elseif cmd == 'init' then
+    local root, remote = rest:match('^(%S+)%s*(.*)$')
+    require('pending.init_repo').init(root, remote ~= '' and remote or nil)
+  elseif cmd == 'git' then
+    local action, action_rest = rest:match('^(%S+)%s*(.*)$')
+    local git = require('pending.git')
+    if action == 'status' then
+      git.status()
+    elseif action == 'pull' then
+      git.pull()
+    elseif action == 'commit' then
+      git.commit(action_rest)
+    elseif action == 'push' then
+      git.push()
+    elseif action == 'sync' then
+      git.sync(action_rest)
+    else
+      log.error('Usage: :Pending git status|pull|commit|push|sync')
+    end
   elseif cmd == 'done' then
     M.done(rest:match('^(%S+)'))
   elseif cmd == 'edit' then

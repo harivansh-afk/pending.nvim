@@ -65,7 +65,7 @@ local _fold_state = {}
 local _initial_fold_loaded = false
 ---@type string[]
 local _filter_predicates = {}
----@type table<integer, true>
+---@type table<string, true>
 local _hidden_ids = {}
 ---@type table<integer, true>
 local _dirty_rows = {}
@@ -138,13 +138,13 @@ function M.filter_predicates()
   return _filter_predicates
 end
 
----@return table<integer, true>
+---@return table<string, true>
 function M.hidden_ids()
   return _hidden_ids
 end
 
 ---@param predicates string[]
----@param hidden table<integer, true>
+---@param hidden table<string, true>
 ---@return nil
 function M.set_filter(predicates, hidden)
   _filter_predicates = predicates
@@ -1084,7 +1084,7 @@ local DETAIL_SEPARATOR = '---'
 
 ---@type integer?
 local _detail_bufnr = nil
----@type integer?
+---@type string|integer|nil
 local _detail_task_id = nil
 
 ---@return integer?
@@ -1092,7 +1092,7 @@ function M.detail_bufnr()
   return _detail_bufnr
 end
 
----@return integer?
+---@return string|integer|nil
 function M.detail_task_id()
   return _detail_task_id
 end
@@ -1141,7 +1141,7 @@ local function apply_detail_extmarks(bufnr, sep_row)
   end
 end
 
----@param task_id integer
+---@param task_id string|integer
 ---@return integer? bufnr
 function M.open_detail(task_id)
   if not _store then

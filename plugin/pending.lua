@@ -231,8 +231,19 @@ end, {
   nargs = '*',
   complete = function(arg_lead, cmd_line)
     local pending = require('pending')
-    local subcmds =
-      { 'add', 'archive', 'auth', 'calendar', 'done', 'due', 'edit', 'filter', 'undo' }
+    local subcmds = {
+      'add',
+      'archive',
+      'auth',
+      'calendar',
+      'done',
+      'due',
+      'edit',
+      'filter',
+      'git',
+      'init',
+      'undo',
+    }
     for _, b in ipairs(pending.sync_backends()) do
       table.insert(subcmds, b)
     end
@@ -321,6 +332,9 @@ end, {
         return {}
       end
       return {}
+    end
+    if cmd_line:match('^Pending%s+git') then
+      return filter_candidates(arg_lead, { 'status', 'pull', 'commit', 'push', 'sync' })
     end
     local backend_set = pending.sync_backend_set()
     local matched_backend = cmd_line:match('^Pending%s+(%S+)')

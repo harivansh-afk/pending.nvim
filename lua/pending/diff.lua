@@ -4,7 +4,7 @@ local parse = require('pending.parse')
 
 ---@class pending.ParsedEntry
 ---@field type 'task'|'header'|'blank'
----@field id? integer
+---@field id? string|integer
 ---@field description? string
 ---@field priority? integer
 ---@field status? pending.TaskStatus
@@ -35,7 +35,7 @@ function M.parse_buffer(lines)
 
   for i = start, #lines do
     local line = lines[i]
-    local id, body = line:match('^/(%d+)/(%[.?%] .*)$')
+    local id, body = line:match('^/([^/]+)/(%[.?%] .*)$')
     if not id then
       body = line:match('^(%[.?%] .*)$')
     end
@@ -64,7 +64,7 @@ function M.parse_buffer(lines)
         local forge_ref = refs[1] and refs[1].ref or nil
         table.insert(result, {
           type = 'task',
-          id = id and tonumber(id) or nil,
+          id = id and (tonumber(id) or id) or nil,
           description = description,
           priority = metadata.priority or priority,
           status = status,
@@ -97,7 +97,7 @@ end
 
 ---@param lines string[]
 ---@param s pending.Store
----@param hidden_ids? table<integer, true>
+---@param hidden_ids? table<string, true>
 ---@return pending.ForgeRef[]
 function M.apply(lines, s, hidden_ids)
   local parsed = M.parse_buffer(lines)
@@ -108,7 +108,7 @@ function M.apply(lines, s, hidden_ids)
   local old_by_id = {}
   for _, task in ipairs(data.tasks) do
     if task.status ~= 'deleted' then
-      old_by_id[task.id] = task
+      old_by_id[tostring(task.id)] = task
     end
   end
 
@@ -122,8 +122,9 @@ function M.apply(lines, s, hidden_ids)
 
     order_counter = order_counter + 1
 
-    if entry.id and old_by_id[entry.id] then
-      if seen_ids[entry.id] then
+    local entry_id = entry.id and tostring(entry.id) or nil
+    if entry_id and old_by_id[entry_id] then
+      if seen_ids[entry_id] then
         s:add({
           description = entry.description,
           category = entry.category,
@@ -138,8 +139,8 @@ function M.apply(lines, s, hidden_ids)
           table.insert(new_refs, entry.forge_ref)
         end
       else
-        seen_ids[entry.id] = true
-        local task = old_by_id[entry.id]
+        seen_ids[entry_id] = true
+        local task = old_by_id[entry_id]
         local changed = false
         if task.description ~= entry.description then
           task.description = entry.description
@@ -215,7 +216,12 @@ function M.apply(lines, s, hidden_ids)
   end
 
   for id, task in pairs(old_by_id) do
-    if not seen_ids[id] and not (hidden_ids and hidden_ids[id]) then
+    if
+      not seen_ids[id]
+      and not (
+        hidden_ids and (hidden_ids[id] or hidden_ids[tostring(task.id)] or hidden_ids[task.id])
+      )
+    then
       task.status = 'deleted'
       task['end'] = now
       task.modified = now

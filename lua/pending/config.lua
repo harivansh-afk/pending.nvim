@@ -55,6 +55,10 @@
 ---@field gtasks? pending.GtasksConfig
 ---@field s3? pending.S3Config
 
+---@class pending.StoreConfig
+---@field backend? 'json'|'markdown'
+---@field root? string
+
 ---@class pending.Keymaps
 ---@field close? string|false
 ---@field toggle? string|false
@@ -111,6 +115,7 @@
 
 ---@class pending.Config
 ---@field data_path string
+---@field store? pending.StoreConfig
 ---@field default_category string
 ---@field date_format string
 ---@field category_syntax string
@@ -133,6 +138,10 @@ local M = {}
 ---@type pending.Config
 local defaults = {
   data_path = vim.fn.stdpath('data') .. '/pending/tasks.json',
+  store = {
+    backend = 'json',
+    root = nil,
+  },
   default_category = 'Todo',
   date_format = '%b %d',
   category_syntax = 'cat',

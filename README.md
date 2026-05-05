@@ -19,6 +19,7 @@ https://github.com/user-attachments/assets/f3898ecb-ec95-43fe-a71f-9c9f49628ba9
 - Text objects (`at`/`it`/`aC`/`iC`) and motions (`]]`/`[[`/`]t`/`[t`)
 - Omnifunc completion for `due:`, `cat:`, and `rec:` tokens
 - Filters: `cat:X`, `overdue`, `today`, `priority`, `wip`, `blocked`
+- Optional Markdown task store: one `.md` file per task, with Git sync
 - Google Calendar one-way push via OAuth PKCE
 - Google Tasks bidirectional sync via OAuth PKCE
 - S3 whole-store sync via AWS CLI with cross-device merge
@@ -45,6 +46,32 @@ luarocks install pending.nvim
 ```vim
 :help pending.nvim
 ```
+
+## Markdown task store
+
+The default store is still the JSON file at `data_path`. To use Markdown
+files as the source of truth:
+
+```lua
+vim.g.pending = {
+  store = {
+    backend = 'markdown',
+    root = '~/Documents/GitHub/pending-tasks',
+  },
+}
+```
+
+Initialize the task repo, optionally with a remote:
+
+```vim
+:Pending init ~/Documents/GitHub/pending-tasks git@git.harivan.sh:harivansh-afk/pending-tasks.git
+```
+
+Tasks are stored as one Markdown file each under `tasks/<category>/`. From
+`:Pending`, use the normal agenda buffer; `ge` opens the backing task file
+for notes and details. Git helpers are available as `:Pending git status`,
+`:Pending git commit`, `:Pending git pull`, `:Pending git push`, and
+`:Pending git sync`.
 
 ## Acknowledgements
 
