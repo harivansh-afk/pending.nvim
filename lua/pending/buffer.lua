@@ -1214,19 +1214,22 @@ end
 
 ---@return nil
 function M.close_detail()
+  local detail_bufnr = _detail_bufnr
   if _detail_bufnr and vim.api.nvim_buf_is_valid(_detail_bufnr) then
-    vim.api.nvim_buf_delete(_detail_bufnr, { force = true })
+    local winid = task_winid
+    if not (winid and vim.api.nvim_win_is_valid(winid)) then
+      winid = vim.api.nvim_get_current_win()
+      task_winid = winid
+    end
+    if task_bufnr and vim.api.nvim_buf_is_valid(task_bufnr) then
+      vim.api.nvim_win_set_buf(winid, task_bufnr)
+      set_win_options(winid)
+      M.render(task_bufnr)
+    end
+    vim.api.nvim_buf_delete(detail_bufnr, { force = true })
   end
   _detail_bufnr = nil
   _detail_task_id = nil
-
-  if task_winid and vim.api.nvim_win_is_valid(task_winid) then
-    if task_bufnr and vim.api.nvim_buf_is_valid(task_bufnr) then
-      vim.api.nvim_win_set_buf(task_winid, task_bufnr)
-      set_win_options(task_winid)
-      M.render(task_bufnr)
-    end
-  end
 end
 
 ---@param lines string[]
@@ -1396,6 +1399,7 @@ function M.save_detail()
 
   _store:update(_detail_task_id, update)
   _store:save()
+  require('pending.git').autosync()
 
   vim.bo[_detail_bufnr].modified = false
   apply_detail_extmarks(_detail_bufnr, sep_row - 1)

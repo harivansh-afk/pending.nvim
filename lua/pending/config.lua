@@ -58,6 +58,7 @@
 ---@class pending.StoreConfig
 ---@field backend? 'json'|'markdown'
 ---@field root? string
+---@field git_autosync? boolean
 
 ---@class pending.Keymaps
 ---@field close? string|false
@@ -141,6 +142,7 @@ local defaults = {
   store = {
     backend = 'json',
     root = nil,
+    git_autosync = true,
   },
   default_category = 'Todo',
   date_format = '%b %d',

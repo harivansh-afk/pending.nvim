@@ -69,9 +69,10 @@ Initialize the task repo, optionally with a remote:
 
 Tasks are stored as one Markdown file each under `tasks/<category>/`. From
 `:Pending`, use the normal agenda buffer; `ge` opens the backing task file
-for notes and details. Git helpers are available as `:Pending git status`,
-`:Pending git commit`, `:Pending git pull`, `:Pending git push`, and
-`:Pending git sync`.
+for notes and details. Writes auto-commit and push to the configured Git
+remote by default; set `store.git_autosync = false` to disable that. Git
+helpers are available as `:Pending git status`, `:Pending git commit`,
+`:Pending git pull`, `:Pending git push`, and `:Pending git sync`.
 
 ## Acknowledgements
 

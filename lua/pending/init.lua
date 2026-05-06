@@ -537,6 +537,7 @@ function M._on_write(bufnr)
   local new_refs = diff.apply(lines, s, hidden)
   M._recompute_counts()
   buffer.render(bufnr)
+  require('pending.git').autosync()
   if new_refs and #new_refs > 0 then
     local forge = require('pending.forge')
     forge.validate_refs(new_refs)
@@ -927,7 +928,47 @@ function M.open_detail()
   local s = get_store()
   local task = s:get(id)
   if task and task.source and task.source.path then
+    local pending_bufnr = bufnr
+    local pending_winid = vim.api.nvim_get_current_win()
     vim.cmd.edit(vim.fn.fnameescape(task.source.path))
+    local source_bufnr = vim.api.nvim_get_current_buf()
+    local group =
+      vim.api.nvim_create_augroup('PendingMarkdownDetail' .. source_bufnr, { clear = true })
+
+    local function restore_pending()
+      if not vim.api.nvim_buf_is_valid(pending_bufnr) then
+        return
+      end
+      local winid = pending_winid
+      if not vim.api.nvim_win_is_valid(winid) then
+        winid = vim.api.nvim_get_current_win()
+      end
+      vim.api.nvim_win_set_buf(winid, pending_bufnr)
+      s:load()
+      buffer.render(pending_bufnr)
+    end
+
+    vim.api.nvim_create_autocmd('BufWritePost', {
+      group = group,
+      buffer = source_bufnr,
+      callback = function()
+        s:load()
+        require('pending.git').autosync()
+      end,
+    })
+    vim.api.nvim_create_autocmd({ 'BufDelete', 'BufWipeout' }, {
+      group = group,
+      buffer = source_bufnr,
+      once = true,
+      callback = function()
+        vim.schedule(restore_pending)
+      end,
+    })
+
+    local km = require('pending.config').get().keymaps
+    if km.close and km.close ~= false then
+      vim.keymap.set('n', km.close --[[@as string]], restore_pending, { buffer = source_bufnr })
+    end
     return
   end
 

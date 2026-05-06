@@ -1094,6 +1094,11 @@ In Markdown mode, `:Pending init [path] [origin]` creates the backing Git
 repository layout. `:Pending` still opens the same `pending://` agenda
 buffer; the Markdown files are the durable source of truth.
 
+When `store.git_autosync` is true (the default), writing the agenda buffer or
+a Markdown task file queues a background Git sync. The sync commits task-store
+changes, rebases from the configured `origin` when an upstream branch exists,
+and pushes. Set `store.git_autosync = false` to keep Git operations manual.
+
 The `:checkhealth pending` report shows which store path is currently active.
 
 ==============================================================================
